@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7fc">
+  <meta name="description" content="Sổ tay IELTS: tạo flashcard, ôn theo lịch, luyện viết cụm từ và kiểm tra.">
+  <title>Recall Desk — Sổ tay IELTS</title>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
+  <script defer src="engine.js?v=5"></script>
+  <script defer src="vocab.js?v=5"></script>
+  <script defer src="nawl.js?v=1"></script>
+  <script defer src="vendor/read-excel-file-5.8.8.js"></script>
+  <script defer src="app.js?v=7"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung</a>
+  <header><div class="bar"><a class="brand" href="./"><span aria-hidden="true">R</span> Recall Desk</a><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Thư viện</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
+  <div class="shell">
+    <aside id="library" aria-label="Thư viện">
+      <div class="side-title"><h2>Bộ thẻ</h2><button id="new" class="primary">+ Tạo bộ</button></div>
+      <label class="search">Tìm bộ thẻ<input id="search" type="search" placeholder="Tên hoặc chủ đề"></label>
+      <nav id="decks" aria-label="Danh sách bộ thẻ"></nav>
+      <nav aria-label="Tài nguyên"><button id="today" type="button">Ôn hôm nay</button><button id="references" type="button">Nguồn tham khảo</button></nav>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <h1 id="delete-title">Xóa bộ thẻ?</h1>
+    <p>Bộ thẻ và tiến độ trên trình duyệt này sẽ bị xóa.</p>
+    <form method="dialog" class="actions"><button autofocus value="cancel">Giữ lại</button><button class="danger" value="delete">Xóa bộ thẻ</button></form>
+  </dialog>
+</body>
+</html>

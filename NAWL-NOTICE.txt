@@ -1,0 +1,12 @@
+New Academic Word List (NAWL) 1.2
+Authors: Charles Browne, Brent Culligan, and Joseph Phillips.
+Project: https://www.newgeneralservicelist.com/new-academic-word-list
+Source: https://www.newgeneralservicelist.com/s/NAWL_12_with_en_definitions.csv
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Recall Desk adaptation (nawl.js): English headwords and definitions with part of
+speech, regrouped alphabetically into four decks. Japanese translations and one
+row without usable content were omitted. Stable IDs and source links were added.
+This adaptation of the NAWL data is distributed under CC BY-SA 4.0.
+NAWL is academic vocabulary; it is not an official IELTS word list.

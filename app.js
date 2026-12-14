@@ -1,0 +1,379 @@
+'use strict';
+const E=Recall, $=id=>document.getElementById(id), main=$('main');
+const modes={cards:'Lật thẻ',learn:'Learn',context:'Điền cụm từ',listen:'Nghe chép',test:'Test',match:'Ghép cặp',review:'Đến hạn',mistakes:'Lỗi hay sai',list:'Danh sách'};
+const quizModes=['learn','context','listen','test'];
+const modeIcons={cards:'▤',learn:'◈',test:'▣',match:'⊞',context:'▱',listen:'♪',review:'◷',mistakes:'☆',list:'☷'};
+const references=[
+  ['ENG 3000','Từ vựng IELTS chia theo cấp độ, có phát âm, hình và câu ví dụ.','https://ielt-3000.aistudybuddy.net/','https://unikorn.vn/p/eng-3000'],
+  ['FlipLab','Thử luồng nhập bảng, tạo flashcard từ tài liệu và ôn lặp lại.','https://fliplab.io.vn/features','https://unikorn.vn/p/fliplab'],
+  ['FQuiz','Khám phá bộ thẻ cộng đồng và cách tổ chức các chế độ ôn.','https://fquiz.click/en/explore','https://unikorn.vn/p/fquiz'],
+  ['Anki Faster','Xem cách bôi đen một từ và lưu kèm câu nguồn khi đọc.','https://anki-faster.congphan.dev/','https://unikorn.vn/p/anki-faster']
+];
+const seed=[
+  {title:'IELTS Reading: Paraphrase',topic:'Academic Reading',cards:[
+    ['rise sharply','increase significantly','The cost of housing rose sharply over the decade.','increase sharply'],
+    ['a decline in demand','a drop in demand','There was a decline in demand for printed newspapers.','a fall in demand'],
+    ['mainly due to','largely because of','The delay was mainly due to bad weather.','primarily because of'],
+    ['be likely to','be expected to','The population is likely to grow over the next decade.',''],
+    ['play a vital role in','be crucial to','Public transport plays a vital role in reducing congestion.','be essential to'],
+    ['cannot be ruled out','remains possible','A further increase in costs cannot be ruled out.','is still possible']
+  ].map(([front,back,context,alts])=>({front,back,context,alts}))},
+  {title:'IELTS Writing: Collocations',topic:'Writing Task 2',cards:[
+    ['giải quyết nguyên nhân gốc rễ','address the root causes','Policymakers should address the root causes of youth unemployment.','tackle the root causes'],
+    ['giảm ùn tắc giao thông','ease traffic congestion','A reliable bus network can ease traffic congestion.','reduce traffic congestion'],
+    ['đặt gánh nặng lên','place a burden on','Higher rents can place a burden on low-income households.','put a burden on'],
+    ['nâng cao nhận thức cộng đồng','raise public awareness','School campaigns can raise public awareness of food waste.',''],
+    ['mở rộng khả năng tiếp cận giáo dục','widen access to education','Online courses can widen access to education.','expand access to education'],
+    ['có hệ quả lâu dài','have lasting consequences','A lack of investment can have lasting consequences.','have long-term consequences']
+  ].map(([front,back,context,alts])=>({front,back,context,alts}))}
+];
+let db, warning='',selected, mode='cards', session=null, editDeck, editCard, deleteId, noticeTimer;
+try{
+  const s=localStorage.getItem(E.key);
+  db=s?E.library(JSON.parse(s)):{version:1,decks:seed.map(d=>E.deck(d))};
+  if(E.installCatalog(db,RecallVocabulary)||!s)localStorage.setItem(E.key,JSON.stringify(db));
+}catch{
+  if(!db){db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,RecallVocabulary);}
+  warning='Không đọc hoặc lưu được dữ liệu trên trình duyệt. Bản dữ liệu cũ chưa bị ghi đè.';
+}
+selected=db.decks[0]?.id;
+const current=()=>db.decks.find(d=>d.id===selected);
+const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
+function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
+function button(label,action,cls){const n=node('button',label,cls);n.type='button';n.addEventListener('click',action);return n;}
+function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
+function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
+function persist(){try{localStorage.setItem(E.key,JSON.stringify(db));return true;}catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}}
+function go(next,id=selected){selected=id;mode=next;session=null;setLibrary(false);render();main.focus();}
+function setLibrary(open){
+  $('library').classList.toggle('is-open',open);
+  $('library-toggle').setAttribute('aria-expanded',String(open));
+}
+function nav(){
+  const q=$('search').value.trim().toLocaleLowerCase('vi');$('decks').replaceChildren();
+  for(const d of db.decks.filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q))){
+    const b=button(`${d.title} (${d.cards.length})`,()=>go('cards',d.id));
+    if(d.id===selected)b.setAttribute('aria-current','true');$('decks').append(b);
+  }
+  $('references').setAttribute('aria-pressed',String(mode==='references'));
+}
+function referenceLink(label,url){
+  const a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+}
+function referencePage(){
+  const list=node('ul',undefined,'entries');
+  for(const [title,description,website,unikorn] of references){
+    const item=node('li');
+    item.append(node('h2',title),node('p',description),row(referenceLink(`Mở ${title}`,website),referenceLink(`${title} trên Unikorn`,unikorn)));
+    list.append(item);
+  }
+  const credit=node('p','Các bộ NAWL 1.2 do Browne, Culligan và Phillips biên soạn, theo giấy phép CC BY-SA 4.0. ');
+  credit.append(referenceLink('Nguồn và giấy phép','./NAWL-NOTICE.txt'));
+  main.append(node('h1','Nguồn tham khảo'),node('p','Mở các dự án gốc để học hoặc thử tính năng. Dữ liệu từ Unikorn không được sao chép vào thư viện.','muted'),credit,list);
+}
+function download(name,body,type='application/json'){
+  const u=URL.createObjectURL(new Blob([body],{type}));const a=node('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function filename(s){return s.replace(/[^\p{L}\p{N}_ -]/gu,'').trim().slice(0,45)||'bo-the';}
+function showMedia(c,host){
+  if(c.context)host.append(node('p',c.context,'muted'));
+  if(c.source){const a=node('a','Mở nguồn');a.href=c.source;a.target='_blank';a.rel='noopener noreferrer';host.append(a);}
+}
+function speech(str){
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){notify('Trình duyệt chưa hỗ trợ đọc thành tiếng.');return;}
+  const u=new SpeechSynthesisUtterance(str);u.lang='en-GB';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc khả dụng trên thiết bị này.');};speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function render(){
+  nav();main.replaceChildren();
+  if(warning)main.append(node('p',warning,'bad'));
+  if(mode==='references'){referencePage();return;}
+  if(mode==='today'){today();return;}
+  if(mode==='test-setup'){testSetup();return;}
+  if(mode==='edit'){editor();return;}
+  if(mode==='import'){importer();return;}
+  if(mode==='extract'){extractor();return;}
+  const d=current();
+  if(!d){main.append(node('h1','Sổ tay IELTS'),node('p','Tạo bộ mới hoặc khôi phục tệp JSON để bắt đầu.'),button('Tạo bộ thẻ',()=>openEditor(),'primary'));return;}
+  const heading=node('div',undefined,'heading');heading.append(node('h1',d.title),row(button('Chỉnh sửa',()=>openEditor(d)),button('Nhập thẻ',()=>go('import'))));
+  const s=d.cards.filter(c=>c.seen>0).length, marked=d.cards.filter(c=>c.star).length;
+  main.append(heading,node('p',`${d.topic?d.topic+' · ':''}${d.cards.length} thẻ · ${countDue(d)} đến hạn · ${s} đã luyện · ${marked} đánh dấu`,'muted'));
+  const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
+  for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list']){
+    const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
+    const icon=node('span',modeIcons[k],'mode-icon');icon.setAttribute('aria-hidden','true');b.prepend(icon);
+    b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);
+  }
+  main.append(tabs);
+  if(mode==='list'){list(d);return;}
+  if(!session){
+    let cards=d.cards;
+    if(mode==='review')cards=cards.filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+    if(mode==='mistakes')cards=cards.filter(c=>c.miss>0||c.star).sort((a,b)=>b.miss-a.miss);
+    if(mode==='context')cards=cards.filter(E.cloze);
+    if(mode==='learn')cards=E.learningPriority(cards);
+    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
+  }
+  if(mode==='match'){match(d);return;}
+  if(!session.queue.length){main.append(node('p',mode==='review'?'Chưa có thẻ đến hạn.':mode==='mistakes'?'Chưa có lỗi hoặc thẻ được đánh dấu.':mode==='context'?'Thêm câu ví dụ có chứa nguyên cụm ở mặt sau để luyện điền cụm từ.':'Bộ này chưa có thẻ.','sheet'));return;}
+  if(session.i>=session.queue.length){summary();return;}
+  if(quizModes.includes(mode)){quiz(d);return;}
+  flash(d);
+}
+function progress(host,value,max,label){
+  const p=node('progress');p.max=Math.max(1,max);p.value=value;p.setAttribute('aria-label',label);host.append(p);
+}
+function today(){
+  const cards=db.decks.flatMap(d=>d.cards),now=Date.now(), due=cards.filter(c=>c.due<=now),seen=cards.filter(c=>c.seen>0);
+  main.append(node('h1','Ôn hôm nay'),node('p',`${due.length} thẻ có thể ôn · ${seen.length}/${cards.length} thẻ đã luyện`));
+  progress(main,seen.length,cards.length,'Số thẻ đã luyện trên toàn thư viện');
+  if(!session)session={queue:E.learningPriority(due,now),i:0,flip:false,reverse:false};
+  const s=session;
+  if(!s.queue.length){main.append(node('p','Không còn thẻ đến hạn. Thẻ mới xuất hiện khi tạo hoặc nhập bộ.'));return;}
+  if(s.i>=s.queue.length){main.append(node('h2','Hoàn thành lượt ôn'),button('Kiểm tra lịch ôn',()=>go('today',null)));return;}
+  progress(main,s.i,s.queue.length,'Tiến độ lượt ôn hôm nay');flash(null);
+}
+function testSetup(){
+  const d=current();main.append(node('h1','Thiết lập bài Test'));
+  if(!d?.cards.length){main.append(node('p','Bộ này chưa có thẻ.'),button('Quay lại',()=>go('cards')));return;}
+  const form=node('form',undefined,'sheet flow');
+  const count=field(form,'Số câu',String(Math.min(20,d.cards.length)),false,true);
+  count.type='number';count.min=1;count.max=d.cards.length;
+  const label=node('label','Dạng câu hỏi'),select=node('select');
+  for(const [v,t] of [['mixed','Xen kẽ trắc nghiệm và gõ'],['choice','Trắc nghiệm'],['write','Gõ đáp án'],['truefalse','Đúng / Sai']]){const o=node('option',t);o.value=v;select.append(o);}
+  label.append(select);
+  form.append(label,node('p','Kết quả không đổi lịch ôn FSRS.'),row(node('button','Bắt đầu Test','primary'),button('Quay lại',()=>go('cards'))));
+  form.addEventListener('submit',e=>{
+    e.preventDefault();mode='test';session={queue:E.shuffle(d.cards).slice(0,Number(count.value)),i:0,feedback:null,score:0,wrong:new Set(),retries:new Map(),testType:select.value};render();main.focus();
+  });
+  main.append(form);
+}
+function flash(d){
+  const s=session,c=s.queue[s.i];const back=s.flip!==s.reverse;
+  const b=button('',()=>{s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
+  b.append(node('small',back?'Mặt sau':'Mặt trước'),node('strong',back?c.back:c.front),node('small','Bấm để lật'));
+  if(c.image&&back){const img=node('img');img.src=c.image;img.alt='Hình minh họa cho thẻ';img.referrerPolicy='no-referrer';b.append(img);}
+  const stage=node('section',undefined,'flash-stage');
+  stage.setAttribute('aria-label','Thẻ đang học');stage.append(b);
+  const tools=row(button('Đọc cụm tiếng Anh',()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
+  main.append(stage);
+  const counter=node('span',`${s.i+1} / ${s.queue.length}`,'card-counter');
+  if(mode==='cards'){
+    const prev=button('← Trước',()=>move(-1)),next=button('Sau →',()=>move(1));prev.disabled=s.i===0;next.disabled=s.i===s.queue.length-1;
+    const controls=row(
+      button('Trộn thẻ',()=>{s.queue=E.shuffle(s.queue);s.i=0;s.flip=false;render();$('flip').focus();}),
+      row(prev,counter,next),
+      button('Đảo mặt',()=>{s.reverse=!s.reverse;s.flip=false;render();$('flip').focus();})
+    );
+    controls.classList.add('card-controls');main.append(controls);
+  }else{
+    main.append(counter);
+    const now=Date.now();
+    const grades=row(...['Quên','Khó','Nhớ','Dễ'].map((x,i)=>{
+      const b=button(x,()=>{mark(c,i);s.i++;s.flip=false;render();($('flip')??main).focus();});
+      b.disabled=!s.flip;
+      if(s.flip){
+        const minutes=Math.max(1,Math.round((E.rate(c,i,now).due-now)/60_000));
+        const delay=minutes<60?`${minutes} phút`:minutes<1440?`${Math.round(minutes/60)} giờ`:`${Math.round(minutes/1440)} ngày`;
+        b.append(node('small',delay));
+      }
+      return b;
+    }));
+    main.append(grades,node('small','Lật thẻ trước khi tự chấm.'));
+  }
+  if(back&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
+}
+function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;s.i=j;s.flip=false;render();$('flip').focus();}
+function mark(c,i){Object.assign(c,E.rate(c,i));persist();}
+function quiz(d){
+  const s=session,c=s.queue[s.i], isContext=mode==='context', listening=mode==='listen';
+  const type=s.testType??'mixed';
+  const opts=!isContext&&!listening&&type!=='write'&&(type!=='mixed'||s.i%2===0)?(s.opts??=E.options(c,d.cards)):[];
+  const box=node('section',undefined,'sheet flow');
+  box.append(node('small',`${s.i+1} / ${s.queue.length}`),node('h2',listening?'Nghe và gõ lại':isContext?E.cloze(c):c.front));
+  progress(box,s.i+Number(Boolean(s.feedback)),s.queue.length,'Tiến độ lượt luyện');
+  if(listening)box.append(button('Phát cụm từ',()=>speech(c.back)));
+  if(isContext)box.append(node('p',`Gợi ý: ${c.front}`,'muted'));
+  const answer=(value,judgment)=>{
+    if(s.feedback)return;
+    const hit=judgment??E.correct(value,listening?{...c,alts:''}:c);
+    if(mode!=='test')mark(c,hit?2:0);
+    if(hit)s.score++;else{
+      s.wrong.add(c);
+      const n=s.retries.get(c.id)??0;
+      if(mode==='learn'&&n<2){s.retries.set(c.id,n+1);s.queue.push(c);}
+    }
+    s.feedback={value,hit};render();$('continue').focus();
+  };
+  if(s.feedback){
+    const {value,hit}=s.feedback;
+    box.append(node('p',hit?'Đúng':`Chưa đúng: ${value}` ,hit?'good':'bad'),node('p',`Đáp án: ${c.back}`));
+    if(c.alts&&!listening)box.append(node('p',`Cũng chấp nhận: ${c.alts.replaceAll('|',' / ')}`));
+    showMedia(c,box);
+    const b=button('Tiếp tục',()=>{s.i++;s.opts=null;s.statement=null;s.feedback=null;render();($('answer')??main).focus();},'primary');b.id='continue';box.append(b);
+  }else if(type==='truefalse'&&opts.length){
+    const proposed=s.statement??=E.shuffle(opts)[0], isTrue=E.correct(proposed,c);
+    box.append(node('p',`Cặp đề xuất: ${proposed}`),row(button('Đúng',()=>answer('Đúng',isTrue)),button('Sai',()=>answer('Sai',!isTrue))));
+  }else if(opts.length){
+    const choices=node('div',undefined,'options');choices.append(...opts.map(x=>button(x,()=>answer(x))));box.append(choices);
+  }else{
+    const f=node('form',undefined,'flow'),l=node('label','Gõ cụm tiếng Anh'),inp=node('input');inp.id='answer';inp.required=true;inp.maxLength=4000;l.append(inp);
+    const b=node('button','Kiểm tra','primary');f.append(l,b);f.addEventListener('submit',ev=>{ev.preventDefault();answer(inp.value);});box.append(f);
+  }
+  main.append(box);
+}
+function summary(){
+  const s=session;
+  main.append(node('h2','Hoàn thành lượt học'));
+  if(quizModes.includes(mode)){
+    main.append(node('p',`Đúng ${s.score} / ${s.i} lượt trả lời. ${s.wrong.size} thẻ từng trả lời sai.`));
+    if(s.wrong.size)main.append(button('Làm lại thẻ vừa sai',()=>{const cards=[...s.wrong],type=s.testType;go(mode);session.queue=cards;session.testType=type;render();main.focus();}));
+  }
+  main.append(button('Bắt đầu lại',()=>go(mode==='test'?'test-setup':mode),'primary'));
+}
+function match(){
+  const s=session;
+  if(!s.pairs){
+    const fronts=new Set(),backs=new Set();s.pairs=s.queue.filter(c=>{const a=c.front.toLowerCase(),b=c.back.toLowerCase();if(fronts.has(a)||backs.has(b))return false;fronts.add(a);backs.add(b);return true;}).slice(0,6);
+    s.right=E.shuffle(s.pairs);s.done=new Set();s.pick=null;s.moves=0;s.msg='';
+  }
+  if(s.pairs.length<2){main.append(node('p','Cần ít nhất hai cặp khác nhau để chơi.'));return;}
+  if(s.done.size===s.pairs.length){main.append(node('h2',`Ghép đủ ${s.done.size} cặp trong ${s.moves} lượt.`),button('Chơi lại',()=>go('match'),'primary'));return;}
+  const cols=node('div',undefined,'split');
+  const choose=c=>{if(!s.pick){notify('Chọn một mặt trước ở cột trái.');return;}s.moves++;if(s.pick===c){s.done.add(c);s.msg='Ghép đúng.';}else{s.msg='Chưa khớp. Thử lại.';}s.pick=null;render();($('pair-'+s.pairs.findIndex(x=>!s.done.has(x)))??main).focus();};
+  for(const [left,cards] of [[true,s.pairs],[false,s.right]]){
+    const col=node('div',undefined,'options');
+    for(const c of cards){const b=button(left?c.front:c.back,()=>{if(left){s.pick=c;render();($('pair-'+s.pairs.indexOf(c))??main).focus();}else choose(c);});if(left){b.id='pair-'+s.pairs.indexOf(c);b.setAttribute('aria-pressed',String(c===s.pick));}b.disabled=s.done.has(c);col.append(b);}cols.append(col);
+  }
+  const message=node('p',`${s.done.size}/${s.pairs.length} cặp. ${s.msg}`);message.setAttribute('role','status');
+  main.append(node('p','Chọn mặt trước ở cột trái, rồi chọn nghĩa hoặc cụm tương ứng ở cột phải.'),message,cols);
+}
+function list(d){
+  const l=node('ol',undefined,'entries');
+  for(const c of d.cards){const li=node('li');li.append(node('strong',c.front),node('p',c.back));showMedia(c,li);li.append(button('Sửa thẻ',()=>openEditor(d,c)));l.append(li);}
+  main.append(row(button('Thêm thẻ',()=>openEditor(d,{}),'primary'),button('Tạo từ đoạn đọc',()=>go('extract')),button('Xuất CSV',()=>download(filename(d.title)+'.csv','\uFEFF'+E.toCSV(d.cards),'text/csv;charset=utf-8')),button('Chia sẻ tệp bộ thẻ',()=>download(filename(d.title)+'.json',JSON.stringify({kind:'recall-deck',deck:E.publicDeck(d)},null,2)))),l);
+}
+function extractor(){
+  const d=current(), box=node('section',undefined,'sheet flow');
+  main.append(node('h1','Lấy cụm từ trong đoạn đọc'));
+  box.append(node('p','Dán đoạn đọc, bôi đen cụm cần nhớ rồi tạo thẻ. Câu chứa cụm đó được giữ làm ví dụ.'));
+  const passage=field(box,'Đoạn đọc','',true);passage.rows=10;passage.maxLength=50000;
+  const source=field(box,'URL nguồn (không bắt buộc)','');source.type='url';
+  box.append(row(button('Tạo thẻ từ cụm đã chọn',()=>{
+    const {value,selectionStart:start,selectionEnd:end}=passage;
+    const draft=E.extract(value,start,end);
+    if(!draft){notify('Bôi đen một cụm ngắn trong đoạn đọc trước.');passage.focus();return;}
+    openEditor(d,{...draft,source:source.value});
+  },'primary'),button('Quay lại',()=>go('list'))));
+  main.append(box);
+}
+function openEditor(d,c){editDeck=d;editCard=c;go('edit',d?.id);}
+function field(f,name,value,area=false,required=false){
+  const l=node('label',name),input=node(area?'textarea':'input');input.value=value??'';input.required=required;input.maxLength=4000;if(area)input.rows=3;l.append(input);f.append(l);return input;
+}
+function editor(){
+  const d=editDeck,c=editCard,f=node('form',undefined,'sheet flow');
+  main.append(node('h1',c?(c.id?'Sửa thẻ':'Thêm thẻ'):d?'Chỉnh sửa bộ thẻ':'Tạo bộ thẻ'));
+  let fields,title,topic;
+  if(c){
+    fields={};for(const [k,label] of Object.entries({front:'Mặt trước',back:'Mặt sau',context:'Câu ví dụ / ghi chú',alts:'Đáp án tương đương (ngăn bằng |)',source:'URL nguồn (https://...)',image:'URL ảnh (https://...)'}))fields[k]=field(f,label,c[k],['front','back','context'].includes(k),['front','back'].includes(k));
+    fields.source.type=fields.image.type='url';
+  }else{
+    title=field(f,'Tên bộ thẻ',d?.title,false,true);title.maxLength=120;
+    topic=field(f,'Chủ đề',d?.topic);topic.maxLength=100;
+  }
+  const save=node('button','Lưu','primary'),controls=row(save,button('Hủy',()=>go(c?'list':'cards')));
+  if(d&&!c)controls.append(button('Xóa bộ',()=>{deleteId=d.id;$('delete-dialog').showModal();},'danger'));
+  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;d.cards=d.cards.filter(x=>x.id!==c.id);persist();go('list');},'danger');controls.append(remove);}
+  const error=node('p',undefined,'bad');error.setAttribute('role','alert');f.append(error,controls);main.append(f);
+  f.addEventListener('submit',e=>{
+    e.preventDefault();try{
+      if(c){
+        const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
+        const card=E.deck({title:'x',cards:[{...c,...data}]},true).cards[0];
+        if((data.source&&!card.source)||(data.image&&!card.image))throw Error('Chỉ hỗ trợ đường dẫn http hoặc https.');
+        if(c.id){if(c.front!==card.front||c.back!==card.back)Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});Object.assign(c,card);}else{if(d.cards.length>=5000)throw Error('Bộ đã đủ 5.000 thẻ.');d.cards.push(card);}
+        persist();go('list');
+      }else{
+        if(!d&&db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');
+        const newDeck=E.deck({title:title.value,topic:topic.value,cards:[]});
+        if(d){d.title=newDeck.title;d.topic=newDeck.topic;}else db.decks.unshift(newDeck);
+        persist();go(d?'cards':'list',d?.id??newDeck.id);
+      }
+    }catch(err){error.textContent=err.message;}
+  });
+}
+function importer(){
+  const d=current(), f=node('form',undefined,'sheet flow');main.append(node('h1','Nhập thẻ hàng loạt'));
+  f.append(node('p','Dán từ Excel, Google Sheets hay bản xuất Quizlet, hoặc chọn tệp XLSX/CSV/TSV. Mỗi hàng một thẻ. Hai cột bắt buộc: mặt trước và mặt sau. Các cột sau có thể chứa ví dụ, đáp án tương đương, URL nguồn và URL ảnh.'));
+  const templates=row();
+  for(const [name,ext] of [['Tải mẫu Excel','xlsx'],['Tải mẫu CSV','csv']]){
+    const a=node('a',name);a.href=`./mau-nhap-the.${ext}`;a.download='';templates.append(a);
+  }
+  f.append(templates);
+  const pickerLabel=node('label','Chọn tệp Excel hoặc văn bản');
+  const picker=node('input');picker.type='file';picker.accept='.xlsx,.csv,.tsv,.txt';pickerLabel.append(picker);f.append(pickerLabel);
+  const input=field(f,'Dữ liệu thẻ','',true,true);input.rows=9;input.maxLength=1_000_000;
+  const label=node('label','Dấu phân cách'), sel=node('select');
+  for(const [v,t] of [['auto','Tự nhận dạng Tab / CSV'],['\t','Tab'],[',','Dấu phẩy'],[';','Chấm phẩy']]){const o=node('option',t);o.value=v;sel.append(o);}label.append(sel);f.append(label);
+  const dupLabel=node('label',' Bỏ qua cặp mặt trước/mặt sau trùng');
+  const dedupe=node('input');dedupe.type='checkbox';dedupe.checked=true;dupLabel.prepend(dedupe);f.append(dupLabel);
+  const msg=node('p');msg.setAttribute('role','status');const preview=node('ol',undefined,'entries');
+  const save=button('Thêm thẻ',()=>{d.cards.push(...parsed);persist();go('list');notify(`Đã thêm ${parsed.length} thẻ.`);},'primary');save.disabled=true;
+  let parsed=[];
+  const reset=()=>{parsed=[];save.disabled=true;preview.replaceChildren();msg.textContent='';};input.addEventListener('input',reset);sel.addEventListener('change',reset);
+  dedupe.addEventListener('change',reset);
+  let loadId=0;
+  input.addEventListener('input',()=>{loadId++;});
+  picker.addEventListener('change',async()=>{
+    const file=picker.files[0], request=++loadId;picker.value='';if(!file)return;
+    reset();msg.textContent='Đang đọc tệp trên thiết bị…';
+    try{
+      if(file.size>2_000_000)throw Error('Tệp tối đa 2 MB.');
+      const xlsx=/\.xlsx$/i.test(file.name);
+      const raw=xlsx?(await window.readXlsxFile(file,{sheet:1})).map(items=>{
+        const r=items.slice();while(r.length&&r.at(-1)==null)r.pop();
+        return r.map(s=>`"${String(s??'').replaceAll('"','""')}"`).join(',');
+      }).filter(Boolean).join('\n'):await file.text();
+      if(request!==loadId)return;
+      if(raw.length>input.maxLength)throw Error('Nội dung tệp quá dài. Hãy chia thành nhiều tệp.');
+      input.value=raw;sel.value=xlsx?',':/\.tsv$/i.test(file.name)?'\t':'auto';
+      if(raw.trim())f.requestSubmit();else msg.textContent='Không tìm thấy thẻ trong tệp.';
+    }catch(err){if(request===loadId)msg.textContent=`Không đọc được tệp: ${err.message}`;}
+  });
+  f.append(row(node('button','Xem trước'),save,button('Hủy',()=>go('cards'))),msg,preview);
+  f.addEventListener('submit',e=>{e.preventDefault();reset();try{
+    const all=E.parse(input.value,sel.value);
+    parsed=dedupe.checked?E.skipDuplicates(d.cards,all):all;
+    if(parsed.length+d.cards.length>5000)throw Error('Mỗi bộ tối đa 5.000 thẻ.');
+    msg.textContent=`${parsed.length} thẻ hợp lệ để nhập. Bỏ qua ${all.length-parsed.length} thẻ trùng.`;
+    preview.append(...parsed.slice(0,5).map(x=>node('li',`${x.front} → ${x.back}`)));save.disabled=!parsed.length;
+  }catch(err){msg.textContent=err.message;}});
+  main.append(f);
+}
+$('search').addEventListener('input',nav);
+$('new').addEventListener('click',()=>openEditor());
+$('library-toggle').addEventListener('click',()=>setLibrary($('library-toggle').getAttribute('aria-expanded')!=='true'));
+$('references').addEventListener('click',()=>go('references',null));
+$('today').addEventListener('click',()=>go('today',null));
+$('backup').addEventListener('click',()=>download('recall-desk-backup.json',JSON.stringify(db,null,2)));
+$('restore').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(f.size>10_000_000)throw Error('Tệp tối đa 10 MB.');
+    const x=JSON.parse(await f.text());
+    if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);db.decks.unshift(d);persist();go('cards',d.id);return;}
+    const incoming=E.library(x);if(!window.confirm('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?'))return;
+    db=incoming;E.installCatalog(db,RecallVocabulary);if(persist())warning='';go('cards',db.decks[0]?.id??null);
+  }catch(err){notify(err instanceof SyntaxError?'Tệp không phải JSON hợp lệ.':err.message);}
+});
+$('delete-dialog').addEventListener('close',()=>{
+  const dialog=$('delete-dialog'),value=dialog.returnValue;dialog.returnValue='';
+  if(value==='delete'){db.decks=db.decks.filter(d=>d.id!==deleteId);persist();go('cards',db.decks[0]?.id??null);}deleteId=null;
+});
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented||$('delete-dialog').open||mode!=='cards'||!session?.queue.length||!(e.target===main||e.target===$('flip')))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);}
+});
+render();
+if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
