@@ -1,5 +1,6 @@
 'use strict';
 const E=Recall, $=id=>document.getElementById(id), main=$('main');
+const featuredId=RecallCambridge20.id, catalog=[RecallCambridge20,...RecallVocabulary];
 const modes={cards:'Lật thẻ',learn:'Learn',context:'Điền cụm từ',listen:'Nghe chép',test:'Test',match:'Ghép cặp',review:'Đến hạn',mistakes:'Lỗi hay sai',list:'Danh sách'};
 const quizModes=['learn','context','listen','test'];
 const modeIcons={cards:'▤',learn:'◈',test:'▣',match:'⊞',context:'▱',listen:'♪',review:'◷',mistakes:'☆',list:'☷'};
@@ -33,13 +34,19 @@ let db, warning='',selected, mode='home', session=null, editDeck, editCard, dele
 try{
   const s=localStorage.getItem(E.key);
   db=s?E.library(JSON.parse(s)):{version:1,decks:seed.map(d=>E.deck(d))};
-  if(E.installCatalog(db,RecallVocabulary)||!s)localStorage.setItem(E.key,JSON.stringify(db));
+  if(E.installCatalog(db,catalog)||!s)localStorage.setItem(E.key,JSON.stringify(db));
 }catch{
-  if(!db){db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,RecallVocabulary);}
+  if(!db){db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,catalog);}
   warning='Không đọc hoặc lưu được dữ liệu trên trình duyệt. Bản dữ liệu cũ chưa bị ghi đè.';
 }
 selected=db.decks[0]?.id;
 try{recent=JSON.parse(localStorage.getItem('recall-recent-v1'));}catch{}
+const featured=()=>db.decks.find(d=>d.id===featuredId&&d.cards.length);
+const featuredFirst=decks=>[...decks.filter(d=>d.id===featuredId),...decks.filter(d=>d.id!==featuredId)];
+const resumeIndex=d=>Math.max(0,d.cards.findIndex(c=>recent?.deck===d.id&&recent.card===c.id));
+if(featured()){
+  selected=featuredId;mode='cards';
+}
 const current=()=>db.decks.find(d=>d.id===selected);
 const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
 function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
@@ -59,7 +66,7 @@ function setLibrary(open){
 }
 function nav(){
   const q=$('search').value.trim().toLocaleLowerCase('vi');$('decks').replaceChildren();
-  for(const d of db.decks.filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q))){
+  for(const d of featuredFirst(db.decks).filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q))){
     const b=button(`${d.title} (${d.cards.length})`,()=>go('cards',d.id));
     if(d.id===selected)b.setAttribute('aria-current','true');$('decks').append(b);
   }
@@ -77,6 +84,13 @@ function shelf(decks){
 function home(){
   const d=db.decks.find(d=>d.id===recent?.deck&&d.cards.length)??db.decks.find(d=>d.cards.length);
   main.append(node('h1','Học tiếng Anh'),node('p','Mở một bộ thẻ hoặc ôn nhanh những cụm sắp quên.','muted'));
+  const first=featured();
+  if(first){
+    const section=node('section',undefined,'sheet flow');
+    section.append(node('h2',first.title),node('p',`${first.cards.length} thẻ · Người đóng góp: ${first.contributor}`),
+      button('Học Cambridge IELTS 20',()=>go('cards',first.id),'primary'));
+    main.append(section);
+  }
   const quick=row(button('Tạo bộ thẻ',()=>openEditor()),button('Ôn hôm nay',()=>go('today',null)),button('Khám phá thư viện',()=>go('collection',null)));
   quick.classList.add('quick-actions');main.append(quick);
   const hero=node('section',undefined,'study-hero'),copy=node('div',undefined,'hero-copy'), art=node('div',undefined,'hero-art');
@@ -88,7 +102,7 @@ function home(){
   copy.append(node('small','Lượt ôn nhanh'),node('h2','Mỗi lượt, nhớ thêm vài cụm.'),node('p',due?`${due} thẻ mới hoặc đến hạn. Bắt đầu với tối đa 10 thẻ.`:'Hôm nay chưa có thẻ cần ôn. Thầy vẫn có thể mở bộ thẻ để luyện.'),batch);
   art.setAttribute('aria-hidden','true');art.append(node('span','phrase','art-label'),node('strong','Make it stick.'),node('span','Nhớ lâu hơn','art-caption'));
   hero.append(copy,art);main.append(hero);
-  if(d){
+  if(d&&d.id!==first?.id){
     const resume=button(recent?.deck===d.id?'Học tiếp':'Mở bộ đầu tiên',()=>{
       const idx=d.cards.findIndex(c=>c.id===recent?.card);
       go('cards',d.id);
@@ -98,11 +112,11 @@ function home(){
   }
   const section=node('section',undefined,'home-shelf');
   const title=node('div',undefined,'heading');title.append(node('h2','Bộ thẻ có sẵn'),button('Xem tất cả',()=>go('collection',null)));
-  section.append(title,shelf(db.decks.filter(d=>d.cards.length).slice(0,6)));main.append(section);
+  section.append(title,shelf(featuredFirst(db.decks).filter(d=>d.cards.length).slice(0,6)));main.append(section);
 }
 function collection(){
   const q=$('search').value.trim().toLocaleLowerCase('vi');
-  const decks=db.decks.filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q));
+  const decks=featuredFirst(db.decks).filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q));
   main.append(node('h1','Thư viện của bạn'),node('p',`${decks.length} bộ thẻ${q?' khớp tìm kiếm':''}.`,'muted'));
   if(decks.length)main.append(shelf(decks));else main.append(node('p','Không tìm thấy bộ thẻ. Thử tên hoặc chủ đề khác.'));
 }
@@ -152,6 +166,7 @@ function render(){
   const heading=node('div',undefined,'heading');heading.append(node('h1',d.title),row(button('Chỉnh sửa',()=>openEditor(d)),button('Nhập thẻ',()=>go('import'))));
   const s=d.cards.filter(c=>c.seen>0).length, marked=d.cards.filter(c=>c.star).length;
   main.append(heading,node('p',`${d.topic?d.topic+' · ':''}${d.cards.length} thẻ · ${countDue(d)} đến hạn · ${s} đã luyện · ${marked} đánh dấu`,'muted'));
+  if(d.contributor)main.append(node('p',`Người đóng góp: ${d.contributor}`,'muted'));
   const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
   for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list']){
     const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
@@ -166,7 +181,7 @@ function render(){
     if(mode==='mistakes')cards=cards.filter(c=>c.miss>0||c.star).sort((a,b)=>b.miss-a.miss);
     if(mode==='context')cards=cards.filter(E.cloze);
     if(mode==='learn')cards=E.learningPriority(cards);
-    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
+    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:mode==='cards'&&d.id===featuredId?resumeIndex(d):0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
   }
   if(mode==='match'){match(d);return;}
   if(!session.queue.length){main.append(node('p',mode==='review'?'Chưa có thẻ đến hạn.':mode==='mistakes'?'Chưa có lỗi hoặc thẻ được đánh dấu.':mode==='context'?'Thêm câu ví dụ có chứa nguyên cụm ở mặt sau để luyện điền cụm từ.':'Bộ này chưa có thẻ.','sheet'));return;}
@@ -206,10 +221,15 @@ function flash(d){
   const s=session,c=s.queue[s.i];const back=s.flip!==s.reverse;
   if(mode==='cards')remember(d,c);
   const b=button('',()=>{s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
-  b.append(node('small',back?'Mặt sau':'Mặt trước'),node('strong',back?c.back:c.front),node('small','Bấm để lật'));
+  const face=node('strong',back?c.back:c.front);
+  if(back&&c.ipa)face.lang='en';
+  b.append(node('small',back?'Mặt sau':'Mặt trước'),face);
+  if(back&&c.ipa)b.append(node('small',c.ipa));
+  b.append(node('small','Bấm để lật'));
   if(c.image&&back){const img=node('img');img.src=c.image;img.alt='Hình minh họa cho thẻ';img.referrerPolicy='no-referrer';b.append(img);}
   const stage=node('section',undefined,'flash-stage');
   stage.setAttribute('aria-label','Thẻ đang học');stage.append(b);
+  if(c.passage)stage.append(node('small',c.passage,'muted'));
   const tools=row(button('Đọc cụm tiếng Anh',()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
   main.append(stage);
   const counter=node('span',`${s.i+1} / ${s.queue.length}`,'card-counter');
@@ -337,7 +357,7 @@ function editor(){
     f.append(row(button('Tra từ trong kho',()=>{
       const query=fields.back.value.trim().toLowerCase();
       if(!query){meaning.textContent='Nhập từ hoặc cụm tiếng Anh ở mặt sau trước.';return;}
-      const matches=RecallVocabulary.flatMap(p=>p.cards).filter(x=>x.back.toLowerCase()===query);
+      const matches=catalog.flatMap(p=>p.cards).filter(x=>x.back.toLowerCase()===query);
       meaning.textContent=matches.length?matches.slice(0,4).map(x=>x.front).join(' · '):'Không tìm thấy từ này trong kho có sẵn.';
       if(matches.length&&!fields.front.value.trim())fields.front.value=matches[0].front;
     })),meaning);
@@ -445,7 +465,7 @@ $('file').addEventListener('change',async e=>{
     const x=JSON.parse(await f.text());
     if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);db.decks.unshift(d);persist();go('cards',d.id);return;}
     const incoming=E.library(x);if(!window.confirm('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?'))return;
-    db=incoming;E.installCatalog(db,RecallVocabulary);if(persist())warning='';go('cards',db.decks[0]?.id??null);
+    db=incoming;E.installCatalog(db,catalog);if(persist())warning='';go('cards',featured()?.id??db.decks[0]?.id??null);
   }catch(err){notify(err instanceof SyntaxError?'Tệp không phải JSON hợp lệ.':err.message);}
 });
 $('delete-dialog').addEventListener('close',()=>{

@@ -1,6 +1,6 @@
 'use strict';
-const cacheName='recall-desk-shell-v9';
-const files=['./','./index.html','./style.css?v=9','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=8','./vocab.js?v=5','./nawl.js?v=1','./vendor/read-excel-file-5.8.8.js','./app.js?v=9','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
+const cacheName='recall-desk-shell-v10';
+const files=['./','./index.html','./style.css?v=9','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=10','./vocab.js?v=5','./nawl.js?v=1','./vendor/read-excel-file-5.8.8.js','./cambridge-ielts-20.js?v=1','./app.js?v=10','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('recall-desk-shell-')&&key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

@@ -33,7 +33,7 @@
   }
   function card(x={},keep=false){
     const stat=Number.isFinite(x.due)&&x.due>=0;
-    return {id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
+    return {id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),...(text(x.ipa,240)&&{ipa:text(x.ipa,240)}),...(text(x.passage,160)&&{passage:text(x.passage,160)}),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
   }
   function deck(x,keep=false){
     if(!x||!text(x.title)||!Array.isArray(x.cards)||x.cards.length>5000)throw Error('Bộ thẻ không hợp lệ hoặc vượt 5.000 thẻ.');
@@ -41,7 +41,7 @@
       if(!c||!text(c.front)||!text(c.back))throw Error('Thẻ thiếu mặt trước hoặc mặt sau.');
       const result=card(c,keep); if(ids.has(result.id))result.id=id(); ids.add(result.id);return result;
     });
-    return {id:keep&&text(x.id,90)||id(),title:text(x.title,120),topic:text(x.topic,100),cards};
+    return {id:keep&&text(x.id,90)||id(),title:text(x.title,120),topic:text(x.topic,100),...(text(x.contributor,120)&&{contributor:text(x.contributor,120)}),cards};
   }
   function library(x){
     if(x?.version!==1||!Array.isArray(x.decks)||x.decks.length>500)throw Error('Không đúng định dạng sao lưu.');
@@ -112,7 +112,7 @@
     for(const other of shuffle(cards,random)){const n=normalize(other.back);if(!used.has(n)&&n){used.add(n);distractors.push(other.back);}if(distractors.length===3)break;}
     return distractors.length?shuffle([c.back,...distractors],random):[];
   }
-  const publicDeck=d=>({title:d.title,topic:d.topic,cards:d.cards.map(({front,back,context,alts,source,image})=>({front,back,context,alts,source,image}))});
+  const publicDeck=({title,topic,contributor,cards})=>({title,topic,contributor,cards:cards.map(({front,back,context,alts,source,image,ipa,passage})=>({front,back,context,alts,source,image,ipa,passage}))});
   function parseNotes(raw){
     const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
     const cards=[];
