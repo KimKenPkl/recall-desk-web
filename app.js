@@ -29,7 +29,7 @@ const seed=[
     ['có hệ quả lâu dài','have lasting consequences','A lack of investment can have lasting consequences.','have long-term consequences']
   ].map(([front,back,context,alts])=>({front,back,context,alts}))}
 ];
-let db, warning='',selected, mode='cards', session=null, editDeck, editCard, deleteId, noticeTimer;
+let db, warning='',selected, mode='home', session=null, editDeck, editCard, deleteId, noticeTimer, recent=null;
 try{
   const s=localStorage.getItem(E.key);
   db=s?E.library(JSON.parse(s)):{version:1,decks:seed.map(d=>E.deck(d))};
@@ -39,6 +39,7 @@ try{
   warning='Không đọc hoặc lưu được dữ liệu trên trình duyệt. Bản dữ liệu cũ chưa bị ghi đè.';
 }
 selected=db.decks[0]?.id;
+try{recent=JSON.parse(localStorage.getItem('recall-recent-v1'));}catch{}
 const current=()=>db.decks.find(d=>d.id===selected);
 const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
 function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
@@ -46,6 +47,11 @@ function button(label,action,cls){const n=node('button',label,cls);n.type='butto
 function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
 function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
 function persist(){try{localStorage.setItem(E.key,JSON.stringify(db));return true;}catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}}
+function remember(d,c){
+  if(!d||!c)return;
+  recent={deck:d.id,card:c.id};
+  try{localStorage.setItem('recall-recent-v1',JSON.stringify(recent));}catch{}
+}
 function go(next,id=selected){selected=id;mode=next;session=null;setLibrary(false);render();main.focus();}
 function setLibrary(open){
   $('library').classList.toggle('is-open',open);
@@ -58,6 +64,47 @@ function nav(){
     if(d.id===selected)b.setAttribute('aria-current','true');$('decks').append(b);
   }
   $('references').setAttribute('aria-pressed',String(mode==='references'));
+  for(const [id,m] of [['home','home'],['collection','collection'],['today','today']])$(id).setAttribute('aria-pressed',String(mode===m));
+}
+function shelf(decks){
+  const grid=node('div',undefined,'deck-grid');
+  for(const d of decks){
+    const b=button('',()=>{ $('search').value='';go('cards',d.id);},'deck-tile');
+    b.append(node('span','▤','tile-art'),node('strong',d.title),node('small',`${d.cards.length} thẻ${d.topic?' · '+d.topic:''}`));grid.append(b);
+  }
+  return grid;
+}
+function home(){
+  const d=db.decks.find(d=>d.id===recent?.deck&&d.cards.length)??db.decks.find(d=>d.cards.length);
+  main.append(node('h1','Học tiếng Anh'),node('p','Mở một bộ thẻ hoặc ôn nhanh những cụm sắp quên.','muted'));
+  const quick=row(button('Tạo bộ thẻ',()=>openEditor()),button('Ôn hôm nay',()=>go('today',null)),button('Khám phá thư viện',()=>go('collection',null)));
+  quick.classList.add('quick-actions');main.append(quick);
+  const hero=node('section',undefined,'study-hero'),copy=node('div',undefined,'hero-copy'), art=node('div',undefined,'hero-art');
+  const due=db.decks.reduce((n,d)=>n+countDue(d),0);
+  const batch=button('Ôn nhanh 10 thẻ',()=>{
+    const now=Date.now(),cards=E.learningPriority(db.decks.flatMap(d=>d.cards).filter(c=>c.due<=now),now).slice(0,10);
+    mode='today';selected=null;session={queue:cards,i:0,flip:false,reverse:false};render();main.focus();
+  },'primary');batch.disabled=!due;
+  copy.append(node('small','Lượt ôn nhanh'),node('h2','Mỗi lượt, nhớ thêm vài cụm.'),node('p',due?`${due} thẻ mới hoặc đến hạn. Bắt đầu với tối đa 10 thẻ.`:'Hôm nay chưa có thẻ cần ôn. Thầy vẫn có thể mở bộ thẻ để luyện.'),batch);
+  art.setAttribute('aria-hidden','true');art.append(node('span','phrase','art-label'),node('strong','Make it stick.'),node('span','Nhớ lâu hơn','art-caption'));
+  hero.append(copy,art);main.append(hero);
+  if(d){
+    const resume=button(recent?.deck===d.id?'Học tiếp':'Mở bộ đầu tiên',()=>{
+      const idx=d.cards.findIndex(c=>c.id===recent?.card);
+      go('cards',d.id);
+      if(idx>0){session.i=idx;render();$('flip').focus();}
+    });
+    main.append(row(resume,node('small',d.title)));
+  }
+  const section=node('section',undefined,'home-shelf');
+  const title=node('div',undefined,'heading');title.append(node('h2','Bộ thẻ có sẵn'),button('Xem tất cả',()=>go('collection',null)));
+  section.append(title,shelf(db.decks.filter(d=>d.cards.length).slice(0,6)));main.append(section);
+}
+function collection(){
+  const q=$('search').value.trim().toLocaleLowerCase('vi');
+  const decks=db.decks.filter(d=>`${d.title} ${d.topic}`.toLocaleLowerCase('vi').includes(q));
+  main.append(node('h1','Thư viện của bạn'),node('p',`${decks.length} bộ thẻ${q?' khớp tìm kiếm':''}.`,'muted'));
+  if(decks.length)main.append(shelf(decks));else main.append(node('p','Không tìm thấy bộ thẻ. Thử tên hoặc chủ đề khác.'));
 }
 function referenceLink(label,url){
   const a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -92,6 +139,8 @@ function speech(str){
 function render(){
   nav();main.replaceChildren();main.classList.toggle('workspace-import',mode==='import');
   if(warning)main.append(node('p',warning,'bad'));
+  if(mode==='home'){home();return;}
+  if(mode==='collection'){collection();return;}
   if(mode==='references'){referencePage();return;}
   if(mode==='today'){today();return;}
   if(mode==='test-setup'){testSetup();return;}
@@ -155,6 +204,7 @@ function testSetup(){
 }
 function flash(d){
   const s=session,c=s.queue[s.i];const back=s.flip!==s.reverse;
+  if(mode==='cards')remember(d,c);
   const b=button('',()=>{s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.append(node('small',back?'Mặt sau':'Mặt trước'),node('strong',back?c.back:c.front),node('small','Bấm để lật'));
   if(c.image&&back){const img=node('img');img.src=c.image;img.alt='Hình minh họa cho thẻ';img.referrerPolicy='no-referrer';b.append(img);}
@@ -379,7 +429,9 @@ function importer(){
   }catch(err){msg.textContent=err.message;}});
   layout.append(f,guide);main.append(layout);
 }
-$('search').addEventListener('input',nav);
+$('search').addEventListener('input',()=>{mode='collection';selected=null;session=null;render();});
+$('home').addEventListener('click',()=>{$('search').value='';go('home',null);});
+$('collection').addEventListener('click',()=>{$('search').value='';go('collection',null);});
 $('new').addEventListener('click',()=>openEditor());
 $('library-toggle').addEventListener('click',()=>setLibrary($('library-toggle').getAttribute('aria-expanded')!=='true'));
 $('references').addEventListener('click',()=>go('references',null));
