@@ -139,6 +139,24 @@ h1{font:800 clamp(1.65rem,1.2rem + 1.6vw,2.65rem)/1.12 "Segoe UI",system-ui,sans
 .deck-heading{align-items:end;gap:16px}
 .deck-heading h1{font-size:clamp(2rem,1.45rem + 2vw,3.5rem);line-height:1.04;letter-spacing:-.048em;margin-block:.25rem .45rem}
 .deck-meta{margin:0;font-size:.86rem}
+.muc-panel{display:grid;grid-template-columns:clamp(78px,12vw,128px) minmax(0,1fr);gap:clamp(10px,2vw,20px);align-items:center;margin-block:12px 16px;padding:12px clamp(10px,2.5vw,22px);border:1px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at 7% 45%,var(--bright),transparent 76%),var(--paper)}
+.muc-panel img{display:block;width:100%;height:auto}
+.muc-panel h2{font-size:clamp(1rem,2.2vw,1.4rem);line-height:1.2;margin:3px 0}
+.muc-panel p{margin:4px 0 8px;color:var(--muted);overflow-wrap:anywhere}
+.muc-panel small{font-size:.63rem;font-weight:800;letter-spacing:.14em}
+.muc-panel[data-mood=win]{border-color:var(--accent)}
+.muc-panel button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+  .muc-panel[data-mood=win] img{animation:muc-hop .44s cubic-bezier(.2,.75,.25,1)}
+  .muc-panel[data-mood=retry] img{animation:muc-nod .36s ease-out}
+  .muc-panel img,.deck-tile{transition:transform .18s ease-out}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .muc-panel[data-mood=idle]:hover img{transform:translateY(-4px) rotate(-4deg)}
+  .deck-tile:hover{transform:translateY(-3px)}
+}
+@keyframes muc-hop{0%,100%{transform:none}42%{transform:translateY(-10px) rotate(-7deg)}72%{transform:translateY(1px) rotate(2deg)}}
+@keyframes muc-nod{0%,100%{transform:none}50%{transform:rotate(7deg)}}
 .deck-bento{display:grid;grid-template-columns:1.18fr 1fr 1fr;gap:8px;margin:14px 0 16px}
 .deck-metric{display:grid;align-content:center;gap:2px;min-width:0;padding:9px clamp(9px,2vw,16px);border:1px solid var(--line);background:var(--paper);border-radius:14px}
 .deck-metric:first-child{background:linear-gradient(140deg,var(--bright),var(--paper))}

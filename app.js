@@ -62,6 +62,14 @@ const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
 function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
 function button(label,action,cls){const n=node('button',label,cls);n.type='button';n.addEventListener('click',action);return n;}
 function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
+function muc(mood,title,message,action){
+  const panel=node('section',undefined,'muc-panel');panel.dataset.mood=mood;
+  const art=node('img');art.src='./muc.svg';art.alt='';art.width=160;art.height=144;
+  const copy=node('div');
+  copy.append(node('small','MỰC · BẠN HỌC'),node('h2',title),node('p',message));
+  if(action)copy.append(action);
+  panel.append(art,copy);return panel;
+}
 function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
 function persist(){try{localStorage.setItem(E.key,JSON.stringify(db));return true;}catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}}
 function remember(d,c){
@@ -232,6 +240,17 @@ function render(){
   const metadata=[d.id===featuredId?'12 bài Reading Academic':d.topic,d.contributor&&`Người đóng góp: ${d.contributor}`].filter(Boolean);
   if(metadata.length)main.append(node('p',metadata.join(' · '),'muted deck-meta'));
   main.append(dashboard);
+  if(mode==='cards'&&d.id===featuredId&&d.cards.length){
+    const at=resumeIndex(d);
+    const active=d.cards[at],passage=cambridgePassages.get(active.id);
+    const cards=d.cards.slice(at).filter(c=>!passage||cambridgePassages.get(c.id)===passage).slice(0,10);
+    const message=at>0?`Lần trước đến thẻ ${at+1}. Làm thêm một lượt ngắn nhé?`:'Bắt đầu với tối đa 10 thẻ từ bài Reading đầu tiên.';
+    const start=button(`${at>0?'Luyện tiếp':'Luyện cùng Mực'} · ${cards.length} thẻ`,()=>{
+      mode='test';session={queue:cards,i:0,score:0,wrong:new Set(),retries:new Map(),testType:'mixed',withMuc:true};
+      render();main.focus();
+    },'primary');
+    main.append(muc('idle',at>0?'Học tiếp nhé?':'Vào học cùng Mực',message,start));
+  }
   const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
   for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list']){
     const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
@@ -384,7 +403,10 @@ function quiz(d){
   };
   if(s.feedback){
     const {value,hit}=s.feedback;
-    box.append(node('p',hit?'Đúng':`Chưa đúng: ${value}` ,hit?'good':'bad'),node('p',`Đáp án: ${c.back}`));
+    if(s.withMuc){
+      box.append(muc(hit?'win':'retry',hit?'Chính xác!':'Chưa đúng, thử lại cuối lượt nhé.',
+        hit?`Đáp án: ${c.back}`:`Câu trả lời của em: ${value}. Đáp án: ${c.back}`));
+    }else box.append(node('p',hit?'Đúng':`Chưa đúng: ${value}` ,hit?'good':'bad'),node('p',`Đáp án: ${c.back}`));
     if(c.alts&&!listening)box.append(node('p',`Cũng chấp nhận: ${c.alts.replaceAll('|',' / ')}`));
     showMedia(c,box);
     if(!listening)appendAnkiMedia(box,c.media?.filter(a=>a.side==='back'));
@@ -402,6 +424,15 @@ function quiz(d){
 }
 function summary(){
   const s=session;
+  if(s.withMuc){
+    main.append(muc('win','Xong lượt luyện!',`Đúng ${s.score}/${s.i} câu.${s.wrong.size?' Có thể ôn lại riêng những từ vừa sai.':''}`));
+    if(s.wrong.size)main.append(button('Ôn lại từ vừa sai',()=>{
+      session={...s,queue:[...s.wrong],i:0,score:0,wrong:new Set(),retries:new Map(),opts:null,statement:null,feedback:null};
+      render();main.focus();
+    },'primary'));
+    main.append(button('Về bộ thẻ',()=>go('cards',selected)));
+    return;
+  }
   main.append(node('h2','Hoàn thành lượt học'));
   if(quizModes.includes(mode)){
     main.append(node('p',`Đúng ${s.score} / ${s.i} lượt trả lời. ${s.wrong.size} thẻ từng trả lời sai.`));
