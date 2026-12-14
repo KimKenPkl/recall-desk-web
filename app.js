@@ -64,7 +64,7 @@ function button(label,action,cls){const n=node('button',label,cls);n.type='butto
 function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
 function muc(mood,title,message,action){
   const panel=node('section',undefined,'muc-panel');panel.dataset.mood=mood;
-  const art=node('img');art.src='./muc.svg';art.alt='';art.width=160;art.height=144;
+  const art=node('img');art.src='./muc-3d.webp';art.alt='';art.width=320;art.height=320;
   const copy=node('div');
   copy.append(node('small','MỰC · BẠN HỌC'),node('h2',title),node('p',message));
   if(action)copy.append(action);

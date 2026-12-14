@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#10112b">
   <meta name="description" content="Sổ tay IELTS: tạo flashcard, ôn theo lịch, luyện viết cụm từ và kiểm tra.">
   <title>Recall Desk — Sổ tay IELTS</title>
-  <link rel="icon" href="muc.svg" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="icon" href="muc-icon.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="style.css?v=13">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=11"></script>
   <script defer src="vocab.js?v=5"></script>
@@ -17,11 +17,11 @@
   <script defer src="anki-media.js?v=1"></script>
   <script defer src="anki-import.js?v=1"></script>
   <script defer src="capture.js?v=1"></script>
-  <script defer src="app.js?v=12"></script>
+  <script defer src="app.js?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
-  <header><div class="bar"><a class="brand" href="./"><span aria-hidden="true">R</span> Recall Desk</a><label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
+  <header><div class="bar"><a class="brand" href="./"><img class="brand-mark" src="muc-avatar.webp" alt="" width="36" height="36"> Recall Desk</a><label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
   <div class="shell">
     <aside id="library" aria-label="Thư viện">
       <nav class="side-nav" aria-label="Điều hướng chính"><button id="home" type="button">Trang chủ</button><button id="collection" type="button">Thư viện của bạn</button><button id="today" type="button">Ôn hôm nay</button><button id="anki" type="button">Nhập Anki</button><button id="references" type="button">Nguồn tham khảo</button></nav>

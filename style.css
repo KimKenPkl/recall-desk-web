@@ -11,7 +11,7 @@ button:disabled{opacity:.55;cursor:default}
 header{background:var(--ink);color:white}
 .bar{max-width:1220px;margin:auto;min-height:72px;padding:0 24px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .brand{display:flex;gap:12px;align-items:center;color:white;text-decoration:none;font-weight:700;font-size:1.2rem}
-.brand span{display:grid;place-items:center;width:34px;height:34px;background:var(--bright);color:var(--ink);border-radius:50% 50% 50% 8px;font:700 23px Georgia,serif}
+.brand-mark{display:block;flex:none;width:36px;height:36px;border-radius:10px;background:var(--bright);object-fit:contain}
 .shell{display:grid;grid-template-columns:245px minmax(0,1fr);max-width:1220px;margin:auto;min-height:calc(100vh - 72px)}
 aside{border-right:1px solid var(--line);padding:25px 20px}
 main{padding:clamp(18px,4vw,50px);min-width:0}
@@ -57,7 +57,6 @@ dialog::backdrop{background:#16293399;overflow:hidden;overscroll-behavior:contai
 header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
 .bar{min-height:64px}
 .brand{color:var(--accent)}
-.brand span{border-radius:10px;background:var(--accent);color:white;font:800 1.25rem/1 "Segoe UI",sans-serif}
 .shell{grid-template-columns:240px minmax(0,1fr);min-height:calc(100dvh - 65px)}
 aside{background:var(--paper)}
 main{max-width:980px;width:100%;margin-inline:auto}
