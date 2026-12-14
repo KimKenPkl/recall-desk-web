@@ -2,7 +2,7 @@
   'use strict';
   // Vocabulary transcribed from the contributor’s Word document.
   const groups=[
-    ["Test 1 · Passage 1",[
+    ["Test 1 · Passage 1: The kākāpō",[
       ["nocturnal", "/nɒkˈtɜːnəl/", "hoạt động về đêm"],
       ["flightless", "/ˈflaɪtləs/", "không bay được"],
       ["critically endangered", "/ˈkrɪtɪkli ɪnˈdeɪndʒəd/", "cực kỳ nguy cấp (có nguy cơ tuyệt chủng rất cao)"],
@@ -64,7 +64,7 @@
       ["genetic diversity", "/dʒəˈnetɪk daɪˈvɜːsəti/", "đa dạng di truyền"],
       ["stakeholders", "/ˈsteɪkˌhəʊldəz/", "các bên liên quan (cộng đồng, tổ chức, chính phủ, nhà tài trợ…)"],
     ]],
-    ["Test 1 · Passage 2: TO BRITAIN",[
+    ["Test 1 · Passage 2: Return of the elm: reintroducing the beloved tree to Britain",[
       ["investigate", "/ɪnˈvestɪɡeɪt/", "điều tra/tìm hiểu kỹ (một vấn đề)"],
       ["attempts", "/əˈtempts/", "nỗ lực/cố gắng (để làm gì)"],
       ["reintroduce", "/ˌriːˌɪntrəˈdjuːs/", "tái đưa trở lại (loài/cây vào môi trường)"],

@@ -11,7 +11,7 @@ test('Cambridge IELTS 20 includes all 12 passages and 769 usable cards',()=>{
   assert.ok(pack.cards.every(c=>c.front&&c.back&&c.ipa&&c.passage));
   assert.deepEqual(pack.cards[0],{
     id:'recall-cam20-1-1',front:'hoạt động về đêm',back:'nocturnal',
-    ipa:'/nɒkˈtɜːnəl/',passage:'Test 1 · Passage 1'
+    ipa:'/nɒkˈtɜːnəl/',passage:'Test 1 · Passage 1: The kākāpō'
   });
 });
 

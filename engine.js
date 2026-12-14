@@ -33,7 +33,8 @@
   }
   function card(x={},keep=false){
     const stat=Number.isFinite(x.due)&&x.due>=0;
-    return {id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),...(text(x.ipa,240)&&{ipa:text(x.ipa,240)}),...(text(x.passage,160)&&{passage:text(x.passage,160)}),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
+    const media=keep&&Array.isArray(x.media)?x.media.slice(0,32).filter(a=>typeof a?.key==='string'&&/^[\w-]{1,90}\/[\w.-]{1,128}$/.test(a.key)&&['front','back'].includes(a.side)&&['audio','image'].includes(a.kind)).map(({key,side,kind,name})=>({key,side,kind,name:text(name,150)})):[];
+    return {id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),...(text(x.ipa,240)&&{ipa:text(x.ipa,240)}),...(text(x.passage,160)&&{passage:text(x.passage,160)}),...(media.length&&{media}),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
   }
   function deck(x,keep=false){
     if(!x||!text(x.title)||!Array.isArray(x.cards)||x.cards.length>5000)throw Error('Bộ thẻ không hợp lệ hoặc vượt 5.000 thẻ.');
