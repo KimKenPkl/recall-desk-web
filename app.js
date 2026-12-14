@@ -1,8 +1,10 @@
 'use strict';
 const E=Recall, $=id=>document.getElementById(id), main=$('main');
-const featuredId=RecallCambridge20.id, catalog=[RecallCambridge20,...RecallVocabulary];
+const cambridge=[RecallCambridge20,RecallCambridge19,RecallCambridge18];
+const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary];
+const cambridgeOrder=new Map(cambridge.map((d,i)=>[d.id,i]));
 const ankiEnabled=document.documentElement.dataset.anki==='ready';
-const cambridgePassages=new Map(RecallCambridge20.cards.map(c=>[c.id,c.passage]));
+const cambridgePassages=new Map(cambridge.flatMap(d=>d.cards.map(c=>[c.id,c.passage])));
 let stopAnki, mediaRender=0;
 let captureDraft=null;
 let cardMotion='';
@@ -52,8 +54,8 @@ selected=db.decks[0]?.id;
 try{recent=JSON.parse(localStorage.getItem('recall-recent-v1'));}catch{}
 try{featuredCard=localStorage.getItem('recall-featured-card-v1')??(recent?.deck===featuredId?recent.card:null);}catch{}
 const featured=()=>db.decks.find(d=>d.id===featuredId&&d.cards.length);
-const featuredFirst=decks=>[...decks.filter(d=>d.id===featuredId),...decks.filter(d=>d.id!==featuredId)];
-const resumeIndex=d=>Math.max(0,d.cards.findIndex(c=>c.id===featuredCard));
+const featuredFirst=decks=>[...decks].sort((a,b)=>(cambridgeOrder.get(a.id)??Infinity)-(cambridgeOrder.get(b.id)??Infinity));
+const resumeIndex=d=>Math.max(0,d.cards.findIndex(c=>c.id===(d.id===featuredId?featuredCard:recent?.deck===d.id?recent.card:null)));
 if(featured()){
   selected=featuredId;mode='cards';
 }
@@ -237,10 +239,11 @@ function render(){
   for(const [label,value] of [['Tổng số thẻ',d.cards.length],['Có thể ôn',countDue(d)],['Đã luyện',studied]]){
     const tile=node('div',undefined,'deck-metric');tile.append(node('dt',label),node('dd',value));dashboard.append(tile);
   }
-  const metadata=[d.id===featuredId?'12 bài Reading Academic':d.topic,d.contributor&&`Người đóng góp: ${d.contributor}`].filter(Boolean);
+  const isCambridge=cambridgeOrder.has(d.id);
+  const metadata=[isCambridge?'Từ vựng tuyển chọn · 12 bài Reading Academic':d.topic,d.contributor&&`Người đóng góp: ${d.contributor}`].filter(Boolean);
   if(metadata.length)main.append(node('p',metadata.join(' · '),'muted deck-meta'));
   main.append(dashboard);
-  if(mode==='cards'&&d.id===featuredId&&d.cards.length){
+  if(mode==='cards'&&isCambridge&&d.cards.length){
     const at=resumeIndex(d);
     const active=d.cards[at],passage=cambridgePassages.get(active.id);
     const cards=d.cards.slice(at).filter(c=>!passage||cambridgePassages.get(c.id)===passage).slice(0,10);
@@ -258,7 +261,7 @@ function render(){
     b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);
   }
   main.append(tabs);
-  if(mode==='cards'&&d.id===featuredId&&d.cards.some(c=>cambridgePassages.has(c.id))){
+  if(mode==='cards'&&isCambridge&&d.cards.some(c=>cambridgePassages.has(c.id))){
     const jump=node('select');jump.id='passage-jump';
     const label=node('label','Chuyển đến bài Reading');label.htmlFor=jump.id;
     const firstByPassage=new Map();
@@ -283,7 +286,7 @@ function render(){
     if(mode==='mistakes')cards=cards.filter(c=>c.miss>0||c.star).sort((a,b)=>b.miss-a.miss);
     if(mode==='context')cards=cards.filter(E.cloze);
     if(mode==='learn')cards=E.learningPriority(cards);
-    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:mode==='cards'&&d.id===featuredId?resumeIndex(d):0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
+    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:mode==='cards'&&isCambridge?resumeIndex(d):0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
   }
   if(mode==='match'){match(d);return;}
   if(!session.queue.length){main.append(node('p',mode==='review'?'Chưa có thẻ đến hạn.':mode==='mistakes'?'Chưa có lỗi hoặc thẻ được đánh dấu.':mode==='context'?'Thêm câu ví dụ có chứa nguyên cụm ở mặt sau để luyện điền cụm từ.':'Bộ này chưa có thẻ.','sheet'));return;}
@@ -342,7 +345,7 @@ function flash(d){
   const stage=node('section',undefined,'flash-stage');
   stage.setAttribute('aria-label','Thẻ đang học');stage.append(b);
   appendAnkiMedia(stage,c.media?.filter(a=>a.side===(back?'back':'front')));
-  const passage=d?.id===featuredId?cambridgePassages.get(c.id)??c.passage:c.passage;
+  const passage=cambridgePassages.get(c.id)??c.passage;
   if(passage)stage.append(node('small',passage,'muted'));
   const read=c.media?.some(a=>a.kind==='audio')?'Đọc bằng giọng máy':'Đọc cụm tiếng Anh';
   const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
