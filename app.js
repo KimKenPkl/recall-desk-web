@@ -7,7 +7,9 @@ const references=[
   ['ENG 3000','Từ vựng IELTS chia theo cấp độ, có phát âm, hình và câu ví dụ.','https://ielt-3000.aistudybuddy.net/','https://unikorn.vn/p/eng-3000'],
   ['FlipLab','Thử luồng nhập bảng, tạo flashcard từ tài liệu và ôn lặp lại.','https://fliplab.io.vn/features','https://unikorn.vn/p/fliplab'],
   ['FQuiz','Khám phá bộ thẻ cộng đồng và cách tổ chức các chế độ ôn.','https://fquiz.click/en/explore','https://unikorn.vn/p/fquiz'],
-  ['Anki Faster','Xem cách bôi đen một từ và lưu kèm câu nguồn khi đọc.','https://anki-faster.congphan.dev/','https://unikorn.vn/p/anki-faster']
+  ['Anki Faster','Xem cách bôi đen một từ và lưu kèm câu nguồn khi đọc.','https://anki-faster.congphan.dev/','https://unikorn.vn/p/anki-faster'],
+  ['Simple Flashcards','Tham khảo cách tra từ trong lúc soạn thẻ.','https://unikorn.vn/p/flashcards','https://unikorn.vn/p/flashcards'],
+  ['Lecture Cue AI','Tham khảo luồng từ ghi chú đến thẻ và câu hỏi.','https://unikorn.vn/p/lecture-cue-ai','https://unikorn.vn/p/lecture-cue-ai']
 ];
 const seed=[
   {title:'IELTS Reading: Paraphrase',topic:'Academic Reading',cards:[
@@ -69,7 +71,11 @@ function referencePage(){
   }
   const credit=node('p','Các bộ NAWL 1.2 do Browne, Culligan và Phillips biên soạn, theo giấy phép CC BY-SA 4.0. ');
   credit.append(referenceLink('Nguồn và giấy phép','./NAWL-NOTICE.txt'));
-  main.append(node('h1','Nguồn tham khảo'),node('p','Mở các dự án gốc để học hoặc thử tính năng. Dữ liệu từ Unikorn không được sao chép vào thư viện.','muted'),credit,list);
+  const anki=node('section',undefined,'sheet flow');
+  anki.append(node('h2','Bộ IELTS trên AnkiWeb'),node('p','Tải bộ về Anki để học cá nhân. Muốn chuyển sang Recall Desk, xuất ghi chú dạng văn bản từ Anki rồi chọn Tab lúc nhập. Ảnh và audio không đi theo bản văn bản.'),row(
+    referenceLink('Cambridge 17 Anh–Việt','https://ankiweb.net/shared/info/1287341757'),
+    referenceLink('500 từ IELTS có giải thích tiếng Việt','https://ankiweb.net/shared/info/2072750274')));
+  main.append(node('h1','Nguồn tham khảo'),credit,anki,list);
 }
 function download(name,body,type='application/json'){
   const u=URL.createObjectURL(new Blob([body],{type}));const a=node('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
@@ -84,7 +90,7 @@ function speech(str){
   const u=new SpeechSynthesisUtterance(str);u.lang='en-GB';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc khả dụng trên thiết bị này.');};speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function render(){
-  nav();main.replaceChildren();
+  nav();main.replaceChildren();main.classList.toggle('workspace-import',mode==='import');
   if(warning)main.append(node('p',warning,'bad'));
   if(mode==='references'){referencePage();return;}
   if(mode==='today'){today();return;}
@@ -277,6 +283,14 @@ function editor(){
   if(c){
     fields={};for(const [k,label] of Object.entries({front:'Mặt trước',back:'Mặt sau',context:'Câu ví dụ / ghi chú',alts:'Đáp án tương đương (ngăn bằng |)',source:'URL nguồn (https://...)',image:'URL ảnh (https://...)'}))fields[k]=field(f,label,c[k],['front','back','context'].includes(k),['front','back'].includes(k));
     fields.source.type=fields.image.type='url';
+    const meaning=node('p',undefined,'muted');meaning.setAttribute('role','status');
+    f.append(row(button('Tra từ trong kho',()=>{
+      const query=fields.back.value.trim().toLowerCase();
+      if(!query){meaning.textContent='Nhập từ hoặc cụm tiếng Anh ở mặt sau trước.';return;}
+      const matches=RecallVocabulary.flatMap(p=>p.cards).filter(x=>x.back.toLowerCase()===query);
+      meaning.textContent=matches.length?matches.slice(0,4).map(x=>x.front).join(' · '):'Không tìm thấy từ này trong kho có sẵn.';
+      if(matches.length&&!fields.front.value.trim())fields.front.value=matches[0].front;
+    })),meaning);
   }else{
     title=field(f,'Tên bộ thẻ',d?.title,false,true);title.maxLength=120;
     topic=field(f,'Chủ đề',d?.topic);topic.maxLength=100;
@@ -303,18 +317,33 @@ function editor(){
   });
 }
 function importer(){
-  const d=current(), f=node('form',undefined,'sheet flow');main.append(node('h1','Nhập thẻ hàng loạt'));
-  f.append(node('p','Dán từ Excel, Google Sheets hay bản xuất Quizlet, hoặc chọn tệp XLSX/CSV/TSV. Mỗi hàng một thẻ. Hai cột bắt buộc: mặt trước và mặt sau. Các cột sau có thể chứa ví dụ, đáp án tương đương, URL nguồn và URL ảnh.'));
+  const d=current(), f=node('form',undefined,'import-panel flow');
+  const hero=node('div',undefined,'import-hero');
+  hero.append(button('← Về bộ thẻ',()=>go('cards'),'back-link'),node('h1','Nhập thẻ hàng loạt'),node('p',`Thêm vào ${d.title}. Mỗi hàng trong bảng sẽ thành một thẻ.`));
+  main.append(hero);
+  const layout=node('div',undefined,'import-grid');
+  const guide=node('section',undefined,'import-guide flow');
+  guide.append(node('h2','Thử với bảng mẫu'),node('p','Cột 1: gợi ý hoặc từ cần học. Cột 2: đáp án. Hai cột này bắt buộc.'));
   const templates=row();
   for(const [name,ext] of [['Tải mẫu Excel','xlsx'],['Tải mẫu CSV','csv']]){
     const a=node('a',name);a.href=`./mau-nhap-the.${ext}`;a.download='';templates.append(a);
   }
-  f.append(templates);
+  guide.append(templates);
+  const demo=node('dl',undefined,'sample-card');
+  demo.append(node('dt','Mặt trước'),node('dd','giảm ùn tắc giao thông'),node('dt','Mặt sau'),node('dd','ease traffic congestion'));guide.append(demo);
+  guide.append(node('p','Có thể thêm ví dụ, đáp án tương đương, URL nguồn và URL ảnh theo đúng thứ tự.','muted'));
+  f.append(node('h2','Dán danh sách từ hoặc chọn tệp'),node('p','Hỗ trợ Excel, Google Sheets và văn bản xuất từ Quizlet hoặc Anki. Tệp được đọc ngay trên thiết bị.','muted'));
   const pickerLabel=node('label','Chọn tệp Excel hoặc văn bản');
   const picker=node('input');picker.type='file';picker.accept='.xlsx,.csv,.tsv,.txt';pickerLabel.append(picker);f.append(pickerLabel);
-  const input=field(f,'Dữ liệu thẻ','',true,true);input.rows=9;input.maxLength=1_000_000;
+  const input=field(f,'Dữ liệu thẻ','',true,true);input.rows=7;input.maxLength=1_000_000;
+  input.placeholder='Dán hai cột đã sao chép từ Excel hoặc Google Sheets';
+  const example=button('Điền thử 2 thẻ mẫu',()=>{
+    input.value='giảm ùn tắc giao thông\tease traffic congestion\nmột bước ngoặt\ta turning point';
+    sel.value='auto';input.dispatchEvent(new Event('input'));f.requestSubmit();
+  });
+  f.append(example);
   const label=node('label','Dấu phân cách'), sel=node('select');
-  for(const [v,t] of [['auto','Tự nhận dạng Tab / CSV'],['\t','Tab'],[',','Dấu phẩy'],[';','Chấm phẩy']]){const o=node('option',t);o.value=v;sel.append(o);}label.append(sel);f.append(label);
+  for(const [v,t] of [['auto','Tự nhận dạng Tab / CSV'],['\t','Tab'],[',','Dấu phẩy'],[';','Chấm phẩy'],['notes','Ghi chú: từ — nghĩa']]){const o=node('option',t);o.value=v;sel.append(o);}label.append(sel);f.append(label);
   const dupLabel=node('label',' Bỏ qua cặp mặt trước/mặt sau trùng');
   const dedupe=node('input');dedupe.type='checkbox';dedupe.checked=true;dupLabel.prepend(dedupe);f.append(dupLabel);
   const msg=node('p');msg.setAttribute('role','status');const preview=node('ol',undefined,'entries');
@@ -342,13 +371,13 @@ function importer(){
   });
   f.append(row(node('button','Xem trước'),save,button('Hủy',()=>go('cards'))),msg,preview);
   f.addEventListener('submit',e=>{e.preventDefault();reset();try{
-    const all=E.parse(input.value,sel.value);
+    const all=sel.value==='notes'?E.parseNotes(input.value):E.parse(input.value,sel.value);
     parsed=dedupe.checked?E.skipDuplicates(d.cards,all):all;
     if(parsed.length+d.cards.length>5000)throw Error('Mỗi bộ tối đa 5.000 thẻ.');
     msg.textContent=`${parsed.length} thẻ hợp lệ để nhập. Bỏ qua ${all.length-parsed.length} thẻ trùng.`;
     preview.append(...parsed.slice(0,5).map(x=>node('li',`${x.front} → ${x.back}`)));save.disabled=!parsed.length;
   }catch(err){msg.textContent=err.message;}});
-  main.append(f);
+  layout.append(f,guide);main.append(layout);
 }
 $('search').addEventListener('input',nav);
 $('new').addEventListener('click',()=>openEditor());

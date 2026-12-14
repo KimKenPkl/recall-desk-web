@@ -78,6 +78,23 @@ h1{font:800 clamp(1.65rem,1.2rem + 1.6vw,2.65rem)/1.12 "Segoe UI",system-ui,sans
 .card-counter{color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .card-notes p{margin:0;white-space:pre-wrap}
 #library-toggle{display:none}
+[hidden]{display:none!important}
+#decks button{border-color:transparent;background:transparent}
+#decks button:hover{background:var(--surface)}
+#decks button[aria-current=true]{background:var(--bright);color:#2636b0}
+.import-hero{padding:24px clamp(18px,4vw,36px);background:#e9edff;border-radius:20px;margin-bottom:18px}
+.import-hero p{margin-bottom:0;color:#485780}
+.back-link{min-height:34px;border:0;background:transparent;padding:0;color:#2938b5;font-weight:650;margin-bottom:12px}
+.import-grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:16px;align-items:start}
+.import-panel,.import-guide{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.6vw,24px)}
+.import-panel{gap:15px}.import-panel h2,.import-guide h2{margin:0}
+.import-panel textarea{margin-top:4px;background:#f9faff;padding:12px}
+.import-panel input[type=file]{margin-top:5px}
+.import-panel input::file-selector-button{font:inherit;font-weight:650;color:var(--accent);border:0;border-radius:7px;background:var(--bright);padding:6px 9px;margin-right:8px}
+.import-guide a{font-size:.88rem;font-weight:650}
+.sample-card{background:#eef1ff;border-radius:11px;padding:13px;margin:0}
+.sample-card dt{color:#47577b;font-size:.84rem}.sample-card dd{font-weight:650;margin:0 0 8px}
+@media(max-width:860px){.import-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:690px){
   #library-toggle{display:inline-block}
   #library:not(.is-open){display:none}

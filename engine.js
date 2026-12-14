@@ -113,6 +113,19 @@
     return distractors.length?shuffle([c.back,...distractors],random):[];
   }
   const publicDeck=d=>({title:d.title,topic:d.topic,cards:d.cards.map(({front,back,context,alts,source,image})=>({front,back,context,alts,source,image}))});
-  const api={key,card,deck,library,parse,toCSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
+  function parseNotes(raw){
+    const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
+    const cards=[];
+    for(const [i,line] of lines.entries()){
+      if(!line.trim())continue;
+      const parts=line.replace(/^\s*(?:[-*]|\d+[.)])\s+/,'').split(/\s+[—–-]\s+/);
+      const back=parts.shift()?.trim(),front=parts.join(' — ').trim();
+      if(!front||!back)throw Error(`Dòng ${i+1}: viết theo dạng từ tiếng Anh — nghĩa.`);
+      cards.push(card({front,back}));
+      if(cards.length>5000)throw Error('Tối đa 5.000 thẻ.');
+    }
+    return cards;
+  }
+  const api={key,card,deck,library,parse,parseNotes,toCSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
   if(typeof module!=='undefined')module.exports=api;else root.Recall=api;
 })(globalThis);
