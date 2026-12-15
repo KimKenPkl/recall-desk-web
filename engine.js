@@ -54,10 +54,23 @@
     const installed=new Set(db.catalog??[]);
     let changed=false;
     for(const pack of packs){
+      const existing=db.decks.find(d=>d.id===pack.id), revision=text(pack.revision,90);
+      if(existing&&revision&&!installed.has(revision)){
+        const current=new Map(existing.cards.map(c=>[c.id,c]));
+        const baseIds=new Set(pack.baseIds??[]);
+        const additions=deck(pack,true).cards.filter(c=>!baseIds.has(c.id)&&!current.has(c.id));
+        const accepted=additions.slice(0,Math.max(0,5000-existing.cards.length));
+        const combined=new Map([...existing.cards,...accepted].map(c=>[c.id,c]));
+        const ordered=pack.cards.map(c=>combined.get(c.id)).filter(Boolean);
+        const known=new Set(ordered.map(c=>c.id));
+        existing.cards=[...ordered,...existing.cards.filter(c=>!known.has(c.id))];
+        installed.add(revision);changed=true;
+      }
       if(installed.has(pack.id))continue;
       if(!db.decks.some(d=>d.id===pack.id)){
         if(db.decks.length>=500)break;
         db.decks.push(deck(pack,true));
+        if(revision)installed.add(revision);
       }
       installed.add(pack.id);changed=true;
     }

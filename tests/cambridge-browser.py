@@ -28,22 +28,48 @@ with sync_playwright() as playwright:
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        if width == 1366:
+            page.add_init_script("""if (!localStorage.getItem('recall-desk-v1')) {
+              const id = 'recall-cambridge-ielts-19-v1';
+              localStorage.setItem('recall-desk-v1', JSON.stringify({version:1,catalog:[id],decks:[{
+                id,title:'Cambridge IELTS 19',topic:'Reading · Test 1–4',cards:[
+                  ...Array.from({length:12},(_,g)=>Array.from({length:12},(_,i)=>({
+                    id:`recall-cam19-${g+1}-${i+1}`,front:`Nghĩa đã sửa ${g+1}.${i+1}`,back:`saved card ${g+1}.${i+1}`,
+                    seen:4,due:0,passage:`Test ${Math.floor(g/3)+1} · Passage ${g%3+1}: Saved`
+                  }))).flat()
+                ]
+              }]}));
+            }""")
         page.goto(url)
         expect(page.locator("main h1")).to_have_text("Cambridge IELTS 20")
         expect(page.locator("main")).to_contain_text("Nguyễn Bảo Ngọc")
+        expect(page.locator("#flip [data-side=answer] strong")).to_have_text("nocturnal")
+        expect(page.locator("#flip")).to_have_attribute("data-face", "answer")
+        page.locator("#flip").click()
+        expect(page.locator("#flip")).to_have_attribute("data-face", "prompt")
+        expect(page.locator("#flip [data-side=prompt] strong")).to_have_text("hoạt động về đêm")
         page.evaluate("navigator.serviceWorker.ready")
         page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
         context.set_offline(True)
         for year in (19, 18):
+            deck = page.evaluate("(title)=>JSON.parse(localStorage['recall-desk-v1']).decks.find(d=>d.title===title)",f"Cambridge IELTS {year}")
+            assert len(deck["cards"]) >= 600
+            if width == 1366 and year == 19:
+                assert deck["cards"][0]["seen"] == 4
+                assert deck["cards"][0]["front"] == "Nghĩa đã sửa 1.1"
             if width == 375:
                 page.locator("#library-toggle").click()
-            page.locator("#decks").get_by_role("button", name=f"Cambridge IELTS {year} (144)", exact=True).click()
+            page.locator("#decks").get_by_role("button", name=f"Cambridge IELTS {year} ({len(deck['cards'])})", exact=True).click()
             expect(page.locator("main h1")).to_have_text(f"Cambridge IELTS {year}")
             expect(page.locator("#passage-jump option")).to_have_count(13)
             page.locator("#passage-jump").select_option(index=12)
-            expect(page.locator(".card-counter")).to_have_text("133 / 144")
-            page.locator("#flip").click()
+            start = next(i+1 for i,c in enumerate(deck["cards"]) if c["passage"].startswith("Test 4 · Passage 3:"))
+            expect(page.locator(".card-counter")).to_have_text(f"{start} / {len(deck['cards'])}")
             expect(page.locator('#flip[data-face=answer]')).to_be_visible()
+            expect(page.locator("#flip [data-side=answer] strong")).to_have_text(deck["cards"][start-1]["back"])
+            page.locator("#flip").click()
+            expect(page.locator('#flip[data-face=prompt]')).to_be_visible()
+            expect(page.locator("#flip [data-side=prompt] strong")).to_have_text(deck["cards"][start-1]["front"])
             page.get_by_role("button", name="Luyện tiếp · 10 thẻ").click()
             expect(page.locator("main progress")).to_have_attribute("max", "10")
             page.locator(".options button").first.click()

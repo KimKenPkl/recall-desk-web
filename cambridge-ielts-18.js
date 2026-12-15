@@ -15,8 +15,10 @@
     ['The growth mindset',`innate ability=năng lực bẩm sinh|fixed mindset=tư duy cố định|growth mindset=tư duy phát triển|cognitive capabilities=năng lực nhận thức|put in effort=nỗ lực|respond to setbacks=đối mặt với trở ngại|constructive feedback=phản hồi mang tính xây dựng|learning strategy=chiến lược học tập|academic achievement=thành tích học tập|challenge an assumption=chất vấn một giả định|empirical evidence=bằng chứng thực nghiệm|overstate an effect=phóng đại tác động`],
     ['Alfred Wegener: science, exploration and the theory of continental drift',`continental drift=sự trôi dạt lục địa|continental displacement=sự dịch chuyển lục địa|put forward a theory=đề xuất một lý thuyết|scientific consensus=đồng thuận khoa học|gain acceptance=được chấp nhận|fossil evidence=bằng chứng hóa thạch|geological record=hồ sơ địa chất|polar expedition=chuyến thám hiểm vùng cực|field observation=quan sát thực địa|account for a phenomenon=giải thích một hiện tượng|lack a mechanism=thiếu một cơ chế giải thích|draw on evidence=dựa vào bằng chứng`]
   ];
-  const pack={id:'recall-cambridge-ielts-18-v1',title:'Cambridge IELTS 18',topic:'Reading · Test 1–4',
-    cards:groups.flatMap(([title,words],g)=>words.split('|').map((entry,i)=>{
+  const extra=typeof module!=='undefined'?require('./cambridge-ielts-18-extra'):root.RecallCambridge18Extra;
+  const pack={id:'recall-cambridge-ielts-18-v1',revision:'recall-cambridge-ielts-18-expanded-v2',title:'Cambridge IELTS 18',topic:'Reading · Test 1–4',
+    baseIds:groups.flatMap(([,words],g)=>words.split('|').map((_,i)=>`recall-cam18-${g+1}-${i+1}`)),
+    cards:groups.flatMap(([title,words],g)=>[...words.split('|'),...extra[g].split('|')].map((entry,i)=>{
       const [back,front]=entry.split('=').map(s=>s.trim());
       return {id:`recall-cam18-${g+1}-${i+1}`,back,front,passage:`Test ${Math.floor(g/3)+1} · Passage ${g%3+1}: ${title}`};
     }))

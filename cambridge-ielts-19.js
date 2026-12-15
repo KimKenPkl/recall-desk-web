@@ -15,8 +15,10 @@
     ['Deep-sea mining',`seabed mining=khai thác khoáng sản đáy biển|marine habitat=môi trường sống ở biển|mineral deposits=các mỏ khoáng sản|seafloor ecosystem=hệ sinh thái đáy biển|extract minerals=khai thác khoáng sản|assess environmental impact=đánh giá tác động môi trường|disturb sediment=khuấy động lớp trầm tích|suspend operations=tạm dừng hoạt động|antibiotic resistance=kháng kháng sinh|weigh costs against benefits=cân nhắc chi phí so với lợi ích|irreversible damage=tổn hại không thể phục hồi|take a precautionary approach=áp dụng cách tiếp cận thận trọng`],
     ['The Unselfish Gene',`human cooperation=sự hợp tác giữa con người|self-interest=lợi ích cá nhân|altruistic behaviour=hành vi vị tha|share scarce resources=chia sẻ nguồn lực khan hiếm|accumulate wealth=tích lũy của cải|social hierarchy=trật tự thứ bậc trong xã hội|challenge a common assumption=chất vấn một giả định phổ biến|evolutionary explanation=cách giải thích theo thuyết tiến hóa|mutual benefit=lợi ích chung cho các bên|social norms=chuẩn mực xã hội|compete for resources=cạnh tranh để giành nguồn lực|act out of empathy=hành động vì sự đồng cảm`]
   ];
-  const pack={id:'recall-cambridge-ielts-19-v1',title:'Cambridge IELTS 19',topic:'Reading · Test 1–4',
-    cards:groups.flatMap(([title,words],g)=>words.split('|').map((entry,i)=>{
+  const extra=typeof module!=='undefined'?require('./cambridge-ielts-19-extra'):root.RecallCambridge19Extra;
+  const pack={id:'recall-cambridge-ielts-19-v1',revision:'recall-cambridge-ielts-19-expanded-v2',title:'Cambridge IELTS 19',topic:'Reading · Test 1–4',
+    baseIds:groups.flatMap(([,words],g)=>words.split('|').map((_,i)=>`recall-cam19-${g+1}-${i+1}`)),
+    cards:groups.flatMap(([title,words],g)=>[...words.split('|'),...extra[g].split('|')].map((entry,i)=>{
       const [back,front]=entry.split('=').map(s=>s.trim());
       return {id:`recall-cam19-${g+1}-${i+1}`,back,front,passage:`Test ${Math.floor(g/3)+1} · Passage ${g%3+1}: ${title}`};
     }))

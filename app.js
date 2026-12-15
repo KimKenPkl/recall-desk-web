@@ -323,7 +323,9 @@ function testSetup(){
   main.append(form);
 }
 function flash(d){
-  const s=session,c=s.queue[s.i];const back=s.flip!==s.reverse;
+  const s=session,c=s.queue[s.i];
+  const englishFirst=cambridgePassages.has(c.id)||cambridgeOrder.has(d?.id);
+  const back=(s.flip!==s.reverse)!==englishFirst;
   if(mode==='cards')remember(d,c);
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
@@ -334,8 +336,9 @@ function flash(d){
     body.dataset.side=answer?'answer':'prompt';
     if(back!==answer)body.setAttribute('aria-hidden','true');
     const face=node('strong',answer?c.back:c.front);
-    if(answer&&(c.ipa||c.media?.length))face.lang='en';
-    body.append(node('small',answer?'ĐÁP ÁN':'GỢI NHỚ','face-tag'),face);
+    if(answer&&(englishFirst||c.ipa||c.media?.length))face.lang='en';
+    const label=englishFirst?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
+    body.append(node('small',label,'face-tag'),face);
     if(answer&&c.ipa)body.append(node('small',c.ipa,'face-ipa'));
     body.append(node('small',faceButtonLabel,'face-flip'));
     faces.append(body);
@@ -376,7 +379,7 @@ function flash(d){
     }));
     main.append(grades,node('small','Lật thẻ trước khi tự chấm.'));
   }
-  if(back&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
+  if((englishFirst?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
 function mark(c,i){Object.assign(c,E.rate(c,i));persist();}

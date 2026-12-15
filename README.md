@@ -14,9 +14,9 @@ Bộ mặc định có **769 thẻ từ vựng tuyển chọn trong 12 bài Read
 
 ## Cambridge IELTS 18–19
 
-Mỗi cuốn có 144 thẻ tuyển chọn, 12 thẻ cho mỗi bài Reading trong 4 đề Academic. Ưu tiên từ và cụm có ích khi đọc các chủ đề như giáo dục, công nghệ, môi trường và xã hội. Đây là học liệu bổ trợ theo chủ đề, không phải bản chép bài đọc, danh sách toàn bộ từ trong sách hay dự đoán từ sẽ xuất hiện trong đề thi.
+Mỗi cuốn có 624 thẻ theo 12 bài Reading trong 4 đề Academic (52 thẻ/bài). Bộ thẻ ưu tiên từ khóa, cụm từ và cách diễn đạt có ích khi làm bài. Không chép nguyên văn đoạn đọc và không đưa mọi từ thường gặp vào kho chỉ để tăng số lượng. Bản mở rộng giữ nguyên ID, nội dung người học đã chỉnh sửa và lịch ôn của các thẻ đang có. Khi lật thẻ Cambridge, mặt đầu là tiếng Anh, mặt còn lại là nghĩa tiếng Việt.
 
-Đối chiếu tên bài theo [Cambridge 18](https://cambridgeielts.org/cambridge-ielts-18/test-1/reading) và [Cambridge 19](https://cambridgeielts.org/cambridge-ielts-19/test-1/reading). Các cuốn 1–17 chưa được đưa vào kho mặc định; có thể nhập bộ cá nhân khi cần.
+Đối chiếu bài đọc theo [Cambridge 18](https://ieltstrainingonline.com/practice-cam-18-reading-test-01-with-answer/) và [Cambridge 19](https://ieltstrainingonline.com/practice-cam-19-reading-test-01-with-answer/), từ Test 1 đến Test 4. Các cuốn 1–17 chưa được đưa vào kho mặc định; có thể nhập bộ cá nhân khi cần.
 
 ## Nhập bộ Anki
 
