@@ -630,7 +630,11 @@ function flash(d){
       button('Đã thuộc →',()=>rememberFlash(c,true),'primary'));
     actions.classList.add('recall-swipe-actions');
     stage.append(actions,node('small','Vuốt trái nếu chưa thuộc, vuốt phải nếu đã thuộc.','muted'));
-    if(bilingual)stage.append(row(button('Luyện đặt câu',()=>sentenceExercise(c))));
+    if(bilingual){
+      const sentence=row(button('Luyện đặt câu',()=>sentenceExercise(c)));
+      sentence.classList.add('sentence-action');
+      stage.append(sentence);
+    }
   }
   appendAnkiMedia(stage,c.media?.filter(a=>a.side===(back?'back':'front')));
   const passage=cambridgePassages.get(c.id)??c.passage;

@@ -60,7 +60,7 @@ dialog{border:1px solid var(--line);color:var(--ink);border-radius:.8rem;padding
 dialog h1{font-size:1.6rem}
 dialog:modal{overscroll-behavior:contain}
 dialog::backdrop{background:#16293399;overflow:hidden;overscroll-behavior:contain}
-@media(max-width:690px){.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}nav{display:flex;gap:6px;overflow:auto;padding:4px}nav button{width:auto;flex:none;max-width:240px;margin:0}.bar{padding:0 12px}.split{grid-template-columns:1fr}.study-card{min-height:210px}}
+@media(max-width:690px){.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}.bar{padding:0 12px}.split{grid-template-columns:1fr}.study-card{min-height:210px}}
 
 /* Study-set layout */
 :root{--ink:#222946;--muted:#555f79;--surface:#f6f7fc;--line:#d9def0;--accent:#3948da;--bright:#e9ecff}
@@ -302,7 +302,20 @@ a{color:#155b87}
 @media(max-width:690px){
   .bar.bar{grid-template-columns:1fr auto;gap:6px 10px}
   .bar .global-search{grid-column:1/-1;grid-row:2}
-  .side-nav{grid-template-columns:1fr 1fr;overflow:visible}
+  .bar .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bar .actions button{min-width:0;min-height:44px;overflow-wrap:anywhere}
+  .bar .actions #library-toggle{grid-column:span 2}
+  .side-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .side-nav button,#decks button{min-height:48px;margin:0}
+  #decks{display:grid;gap:4px;margin-block-start:.5rem}
+  #decks button{border:1px solid var(--line)}
+  .recall-swipe-actions,.card-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .recall-swipe-actions button,.card-tools button,.card-controls button{min-width:0;min-height:48px;overflow-wrap:anywhere}
+  .card-tools > :first-child{grid-column:1/-1}
+  .card-controls > .actions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .card-controls > button:only-of-type{grid-column:1/-1;justify-self:stretch}
+  .flash-stage .sentence-action{margin-block-start:.75rem}
+  .flash-stage .sentence-action button{width:100%;min-height:48px}
   .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
   .quick-actions button{font-size:.85rem;padding:.4rem}
   .study-hero{grid-template-columns:1fr;gap:8px}.hero-art{min-height:108px;padding:14px}
