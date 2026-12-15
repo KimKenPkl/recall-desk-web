@@ -1,5 +1,29 @@
 'use strict';
 const E=Recall, $=id=>document.getElementById(id), main=$('main');
+{
+  const picker=$('theme'),root=document.documentElement;
+  const night=matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme(value){
+    const pinned=value==='light'||value==='dark';
+    picker.value=pinned?value:'system';
+    const dark=pinned?value==='dark':night.matches;
+    root.dataset.theme=dark?'dark':'light';
+    document.querySelector('meta[name=color-scheme]').content=pinned?value:'light dark';
+    document.querySelector('meta[name=theme-color]').content=dark?'#151a23':'#fffbed';
+  }
+  applyTheme(root.dataset.theme);
+  picker.onchange=()=>{
+    applyTheme(picker.value);
+    try{
+      if(picker.value==='system')localStorage.removeItem('recall-theme');
+      else localStorage.setItem('recall-theme',picker.value);
+    }catch{notify('Giao diện chỉ áp dụng cho lần mở này.');}
+  };
+  night.addEventListener('change',()=>applyTheme(picker.value));
+  window.addEventListener('storage',e=>{
+    if(e.key==='recall-theme'||e.key===null)applyTheme(e.newValue);
+  });
+}
 const cambridge=[RecallCambridge20,RecallCambridge21,RecallCambridge19,RecallCambridge18];
 const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary];
 const cambridgeOrder=new Map(cambridge.map((d,i)=>[d.id,i]));

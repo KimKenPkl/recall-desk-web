@@ -4,12 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fffbed">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved=localStorage.getItem('recall-theme');
+      if(saved==='light'||saved==='dark'){
+        document.documentElement.dataset.theme=saved;
+        document.querySelector('meta[name=color-scheme]').content=saved;
+      }
+    } catch {}
+  </script>
   <meta name="description" content="Sổ tay IELTS: tạo flashcard, ôn theo lịch, luyện viết cụm từ và kiểm tra.">
   <title>Recall Desk — Sổ tay IELTS</title>
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="preload" href="vendor/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=25">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=23"></script>
   <script defer src="vocab.js?v=5"></script>
@@ -27,11 +38,23 @@
   <script defer src="study.js?v=23"></script>
   <script defer src="practice.js?v=23"></script>
   <script defer src="transfer.js?v=21"></script>
-  <script defer src="app.js?v=24"></script>
+  <script defer src="app.js?v=25"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
-  <header><div class="bar"><a class="brand" href="./"><img class="brand-mark" src="muc-face.svg" alt="" width="36" height="36"> Recall Desk</a><label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
+  <header><div class="bar">
+    <a class="brand" href="./"><img class="brand-mark" src="muc-face.svg" alt="" width="36" height="36"> Recall Desk</a>
+    <label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label>
+    <label class="theme-picker">
+      <span class="visually-hidden">Giao diện</span>
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="#ffca45">
+        <path class="moon" d="M20.8 14a9 9 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></g>
+      </svg>
+      <select id="theme"><option value="system">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
+    </label>
+    <div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div>
+  </div></header>
   <div class="shell">
     <aside id="library" aria-label="Thư viện">
       <nav class="side-nav" aria-label="Điều hướng chính"><button id="home" type="button">Trang chủ</button><button id="collection" type="button">Thư viện của bạn</button><button id="today" type="button">Ôn hôm nay</button><button id="stats" type="button">Thống kê</button><button id="anki" type="button">Nhập Anki</button><button id="references" type="button">Nguồn tham khảo</button></nav>
