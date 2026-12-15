@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 128" width="384" height="128" fill="none" stroke="#202838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff780"/><stop offset=".48" stop-color="#ffc327"/><stop offset="1" stop-color="#ff9024"/></linearGradient>
+  <linearGradient id="mint" x2=".3" y2="1"><stop stop-color="#baffbe"/><stop offset=".5" stop-color="#52df9e"/><stop offset="1" stop-color="#19a779"/></linearGradient>
+  <linearGradient id="blue" x2=".3" y2="1"><stop stop-color="#acefff"/><stop offset=".5" stop-color="#6bbaff"/><stop offset="1" stop-color="#5275ec"/></linearGradient>
+  <linearGradient id="pink" x2=".3" y2="1"><stop stop-color="#ffb4b5"/><stop offset=".55" stop-color="#ff7974"/><stop offset="1" stop-color="#e7445b"/></linearGradient>
+  <linearGradient id="lilac" x2=".4" y2="1"><stop stop-color="#eadcff"/><stop offset=".6" stop-color="#b09aff"/><stop offset="1" stop-color="#845ee6"/></linearGradient>
+  <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#ffefd2"/></linearGradient>
+ </defs>
+ <!-- Flashcards -->
+ <g transform="rotate(-10 32 32)">
+  <rect x="6" y="10" width="41" height="35" rx="7" fill="url(#mint)"/>
+  <rect x="13" y="21" width="44" height="34" rx="7" fill="#4862bc"/>
+  <rect x="13" y="17" width="44" height="34" rx="7" fill="url(#blue)"/>
+  <path d="M21 24h10" stroke="#fff"/>
+  <path d="m35 24 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="url(#gold)" stroke-width="2.3"/>
+ </g>
+ <!-- Graduation cap -->
+ <g transform="translate(64)">
+  <path d="M14 29v15q17 15 35 0V29" fill="url(#mint)"/>
+  <path d="M5 24v5l27 13 27-13v-5" fill="#18795d"/>
+  <path d="m5 24 27-14 27 14-27 13Z" fill="url(#mint)"/>
+  <path d="m15 23 14-7" stroke="#fff"/>
+  <path d="m32 24 21 6v12"/><path d="M49 49q0-15 8-6l1 6Z" fill="url(#gold)"/>
+  <ellipse cx="32" cy="23" rx="4" ry="3" fill="url(#gold)"/>
+ </g>
+ <!-- Checklist -->
+ <g transform="translate(128) rotate(8 32 32)">
+  <rect x="12" y="10" width="40" height="48" rx="7" fill="url(#pink)"/>
+  <rect x="17" y="15" width="30" height="36" rx="3" fill="url(#paper)" stroke-width="2"/>
+  <rect x="22" y="6" width="20" height="11" rx="4" fill="url(#gold)"/>
+  <path d="m22 32 6 6 13-14" stroke="#12875e" stroke-width="5"/>
+  <path d="M25 44h14"/>
+ </g>
+ <!-- Interlocking pieces -->
+ <g transform="translate(192) rotate(-9 32 32)">
+  <path d="M8 20h23v11c15-9 15 16 0 8v14H8Z" fill="#9964be"/>
+  <path d="M31 16h23v33H31V36c15 8 15-17 0-8Z" fill="url(#gold)" transform="translate(1 3)"/>
+  <path d="M31 14h23v33H31V35c15 8 15-17 0-8Z" fill="url(#gold)"/>
+  <path d="M8 16h9C9 2 34 2 26 16h5v11c15-9 15 16 0 8v13H8Z" fill="url(#lilac)"/>
+  <path d="M14 30v-8h6m19-2h9" stroke="white"/>
+ </g>
+ <!-- Pencil -->
+ <g transform="translate(256)">
+  <path d="M9 55h40" stroke-width="5"/>
+  <g transform="rotate(42 33 29)">
+   <rect x="24" y="4" width="18" height="39" rx="5" fill="url(#pink)"/>
+   <path d="M24 15h18v28l-9 14-9-14Z" fill="url(#gold)"/>
+   <path d="M24 43h18l-9 14Z" fill="#fff4d8"/><path d="M30 52h6l-3 5Z" fill="#202838"/>
+   <path d="M30 20v17" stroke="#fff8ad"/><path d="M38 20v19" stroke="#de7320"/>
+  </g>
+ </g>
+ <!-- Headphones -->
+ <g transform="translate(320)">
+  <path d="M8 39v-7a24 24 0 0 1 48 0v7h-8v-7a16 16 0 0 0-32 0v7Z" fill="url(#blue)"/>
+  <path d="M14 25q4-10 15-12" stroke="white"/>
+  <rect x="6" y="31" width="16" height="23" rx="7" fill="url(#lilac)"/>
+  <rect x="42" y="31" width="16" height="23" rx="7" fill="url(#lilac)"/>
+  <path d="M17 36v13m30-13v13M28 38v6m7-11v16"/>
+ </g>
+ <!-- Clock -->
+ <g transform="translate(0 64)">
+  <path d="m18 49-5 7m33-7 5 7" stroke-width="5"/>
+  <path d="M7 23C0 13 15 2 23 10Zm50 0C64 13 49 2 41 10Z" fill="url(#pink)"/>
+  <circle cx="32" cy="34" r="22" fill="url(#pink)"/>
+  <circle cx="32" cy="33" r="16" fill="url(#paper)"/>
+  <path d="M32 23v11l8 4" stroke-width="4"/>
+ </g>
+ <!-- Marked star -->
+ <g transform="translate(64 64) rotate(9 32 32)">
+  <path id="star" d="M28 11Q32 3 36 11l6 12 13 2q7 1 2 7L47 42l2 12q1 6-6 3l-11-6-12 6q-6 3-5-4l2-12L7 32q-5-6 2-7l13-2Z" fill="#e78824"/>
+  <use href="#star" transform="translate(0 -4)" style="fill:url(#gold)"/>
+  <path d="M32 22v11m0 7v.3" stroke-width="5"/><path d="m14 26 9-2" stroke="white"/>
+ </g>
+ <!-- Notebook -->
+ <g transform="translate(128 64) rotate(-6 32 32)">
+  <rect x="12" y="10" width="41" height="47" rx="6" fill="#3872bf"/>
+  <rect x="12" y="6" width="41" height="47" rx="6" fill="url(#blue)"/>
+  <rect x="19" y="12" width="28" height="35" rx="3" fill="url(#paper)" stroke-width="2"/>
+  <path d="M8 17h9M8 29h9M8 41h9" stroke-width="4"/>
+  <path d="M26 21h14M26 29h14M26 37h9"/>
+ </g>
+ <!-- Route -->
+ <g transform="translate(192 64)">
+  <path d="m5 53 7-32 14 4 15-5 12 5 6 30-16-5-19 6Z" fill="url(#mint)"/>
+  <path d="m26 25-2 31m17-36 2 30" opacity=".35"/>
+  <path d="M15 44q5-14 13-6t14-3" stroke-dasharray="3 6"/>
+  <path d="M42 37Q29 24 29 17a13 13 0 0 1 26 0q0 8-13 20Z" fill="url(#pink)"/>
+  <circle cx="42" cy="17" r="5" fill="white"/>
+ </g>
+ <!-- Stopwatch -->
+ <g transform="translate(256 64) rotate(9 32 32)">
+  <path d="M32 9v9m15 3 5-6" stroke-width="6"/>
+  <rect x="24" y="4" width="16" height="7" rx="3" fill="url(#gold)"/>
+  <circle cx="32" cy="36" r="22" fill="url(#lilac)"/>
+  <circle cx="32" cy="35" r="16" fill="url(#paper)"/>
+  <path d="M32 23a12 12 0 0 1 12 12H32Z" fill="#ff906c" stroke="none"/>
+  <path d="m32 35 8-8" stroke-width="4"/><circle cx="32" cy="35" r="2"/>
+ </g>
+ <!-- Open book -->
+ <g transform="translate(320 64)">
+  <path d="M5 16h54v36q-14-3-27 3-11-6-27-3Z" fill="url(#mint)"/>
+  <path d="M9 10q15-1 23 6 8-7 23-6v35q-14-1-23 6-9-7-23-6Z" fill="url(#paper)"/>
+  <path d="M32 16v35M16 23l9 2m-9 6 9 2m14-8 9-2m-9 10 9-2"/>
+  <path d="M42 11v9l4-3 4 2V9Z" fill="url(#pink)" stroke-width="2"/>
+ </g>
+</svg>

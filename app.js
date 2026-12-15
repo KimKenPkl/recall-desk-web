@@ -11,7 +11,8 @@ let cardMotion='';
 const objectUrls=new Set();
 const modes={cards:'Lật thẻ',learn:'Learn',context:'Điền cụm từ',listen:'Nghe chép',test:'Test',match:'Ghép cặp',review:'Đến hạn',mistakes:'Lỗi hay sai',list:'Danh sách',path:'Lộ trình',exam:'Thi thử',guide:'Đề cương'};
 const quizModes=['learn','context','listen','test'];
-const modeIcons={cards:'▤',learn:'◈',test:'▣',match:'⊞',context:'▱',listen:'♪',review:'◷',mistakes:'☆',list:'☷',path:'◇',exam:'◴',guide:'▥'};
+// Positions in the two rows of mode-icons.svg.
+const modeIcons=['cards','learn','test','match','context','listen','review','mistakes','list','path','exam','guide'];
 const references=[
   ['ENG 3000','Từ vựng IELTS chia theo cấp độ, có phát âm, hình và câu ví dụ.','https://ielt-3000.aistudybuddy.net/','https://unikorn.vn/p/eng-3000'],
   ['FlipLab','Thử luồng nhập bảng, tạo flashcard từ tài liệu và ôn lặp lại.','https://fliplab.io.vn/features','https://unikorn.vn/p/fliplab'],
@@ -390,9 +391,11 @@ function render(){
     main.append(muc('idle',at>0?'Học tiếp nhé?':'Vào học cùng Mực',message,start));
   }
   const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
-  for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list','path','exam','guide']){
+  for(const [i,k] of modeIcons.entries()){
     const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
-    const icon=node('span',modeIcons[k],'mode-icon');icon.setAttribute('aria-hidden','true');b.prepend(icon);
+    const icon=node('span',undefined,'mode-icon');
+    icon.style.backgroundPosition=`${i%6*20}% ${i<6?0:100}%`;
+    icon.setAttribute('aria-hidden','true');b.prepend(icon);
     b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);
   }
   main.append(tabs);
