@@ -7,9 +7,9 @@
   <meta name="description" content="Sổ tay IELTS: tạo flashcard, ôn theo lịch, luyện viết cụm từ và kiểm tra.">
   <title>Recall Desk — Sổ tay IELTS</title>
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
-  <script defer src="engine.js?v=16"></script>
+  <script defer src="engine.js?v=17"></script>
   <script defer src="vocab.js?v=5"></script>
   <script defer src="nawl.js?v=1"></script>
   <script defer src="vendor/read-excel-file-5.8.8.js"></script>
@@ -22,14 +22,14 @@
   <script defer src="anki-media.js?v=1"></script>
   <script defer src="anki-import.js?v=1"></script>
   <script defer src="capture.js?v=1"></script>
-  <script defer src="app.js?v=17"></script>
+  <script defer src="app.js?v=19"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
-  <header><div class="bar"><a class="brand" href="./"><img class="brand-mark" src="muc-face.svg" alt="" width="36" height="36"> Recall Desk</a><label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
+  <header><div class="bar"><a class="brand" href="./"><img class="brand-mark" src="muc-face.svg" alt="" width="36" height="36"> Recall Desk</a><label class="global-search"><span class="visually-hidden">Tìm bộ thẻ</span><input id="search" type="search" placeholder="Tìm bộ thẻ hoặc chủ đề"></label><div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div></div></header>
   <div class="shell">
     <aside id="library" aria-label="Thư viện">
-      <nav class="side-nav" aria-label="Điều hướng chính"><button id="home" type="button">Trang chủ</button><button id="collection" type="button">Thư viện của bạn</button><button id="today" type="button">Ôn hôm nay</button><button id="anki" type="button">Nhập Anki</button><button id="references" type="button">Nguồn tham khảo</button></nav>
+      <nav class="side-nav" aria-label="Điều hướng chính"><button id="home" type="button">Trang chủ</button><button id="collection" type="button">Thư viện của bạn</button><button id="today" type="button">Ôn hôm nay</button><button id="stats" type="button">Thống kê</button><button id="anki" type="button">Nhập Anki</button><button id="references" type="button">Nguồn tham khảo</button></nav>
       <div class="side-title"><h2>Bộ thẻ</h2><button id="new" class="primary">+ Tạo bộ</button></div>
       <nav id="decks" aria-label="Danh sách bộ thẻ"></nav>
     </aside>

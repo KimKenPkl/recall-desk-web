@@ -48,7 +48,8 @@
     if(x?.version!==1||!Array.isArray(x.decks)||x.decks.length>500)throw Error('Không đúng định dạng sao lưu.');
     const seen=new Set();
     const catalog=Array.isArray(x.catalog)?[...new Set(x.catalog.filter(k=>typeof k==='string'&&k.length<=90))].slice(0,100):[];
-    return {version:1,catalog,decks:x.decks.map(d=>{const v=deck(d,true);if(seen.has(v.id))v.id=id();seen.add(v.id);return v;})};
+    const reviews=Array.isArray(x.reviews)?x.reviews.filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=3).slice(-20000):[];
+    return {version:1,catalog,decks:x.decks.map(d=>{const v=deck(d,true);if(seen.has(v.id))v.id=id();seen.add(v.id);return v;}),...(reviews.length?{reviews}:{})};
   }
   function installCatalog(db,packs){
     const installed=new Set(db.catalog??[]);

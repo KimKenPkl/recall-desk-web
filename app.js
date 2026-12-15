@@ -41,24 +41,85 @@ const seed=[
   ].map(([front,back,context,alts])=>({front,back,context,alts}))}
 ];
 let db, warning='',selected, mode='home', session=null, editDeck, editCard, deleteId, noticeTimer, recent=null;
+const undoStack=[], undoLimit=25;
 let featuredCard=null;
-try{
-  const s=localStorage.getItem(E.key);
-  db=s?E.library(JSON.parse(s)):{version:1,decks:seed.map(d=>E.deck(d))};
-  if(E.installCatalog(db,catalog)||!s)localStorage.setItem(E.key,JSON.stringify(db));
-}catch{
-  if(!db){db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,catalog);}
-  warning='Không đọc hoặc lưu được dữ liệu trên trình duyệt. Bản dữ liệu cũ chưa bị ghi đè.';
+const idbName='recall-desk', idbStore='kv';
+let idbPromise=null, idbReady=false, persistQueue=Promise.resolve();
+function idbOpen(){
+  if(typeof indexedDB==='undefined')return Promise.resolve(null);
+  if(idbPromise)return idbPromise;
+  idbPromise=new Promise((resolve,reject)=>{
+    const req=indexedDB.open(idbName,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(idbStore))req.result.createObjectStore(idbStore);};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  idbPromise.catch(()=>{idbPromise=null;});
+  return idbPromise;
 }
-selected=db.decks[0]?.id;
-try{recent=JSON.parse(localStorage.getItem('recall-recent-v1'));}catch{}
-try{featuredCard=localStorage.getItem('recall-featured-card-v1')??(recent?.deck===featuredId?recent.card:null);}catch{}
+async function idbGet(){
+  const d=await idbOpen();
+  if(!d)return null;
+  return new Promise((resolve,reject)=>{
+    const tx=d.transaction(idbStore,'readonly');
+    const req=tx.objectStore(idbStore).get(E.key);
+    req.onsuccess=()=>resolve(typeof req.result==='string'?req.result:null);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function idbPut(text){
+  const d=await idbOpen();
+  if(!d)throw Error('no idb');
+  return new Promise((resolve,reject)=>{
+    const tx=d.transaction(idbStore,'readwrite');
+    const req=tx.objectStore(idbStore).put(text,E.key);
+    req.onsuccess=()=>resolve();
+    req.onerror=()=>reject(req.error);
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+function storeText(text){
+  let localOk=false;
+  try{localStorage.setItem(E.key,text);localOk=true;}catch{}
+  if(idbReady){
+    persistQueue=persistQueue.then(()=>idbPut(text)).catch(()=>notify('Không lưu được vào IndexedDB. Hãy tải bản sao lưu.'));
+    return true;
+  }
+  if(localOk){
+    persistQueue=persistQueue.then(async()=>{await idbOpen();idbReady=true;await idbPut(text);}).catch(()=>{});
+    return true;
+  }
+  if(typeof indexedDB!=='undefined'){
+    persistQueue=persistQueue.then(async()=>{await idbOpen();idbReady=true;await idbPut(text);}).catch(()=>notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.'));
+    return true;
+  }
+  notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');
+  return false;
+}
+async function bootstrapDb(){
+  let raw=null,fromIdb=false,hadLocal=false,corrupt=false;
+  try{const v=await idbGet(); if(typeof v==='string'&&v){raw=v;fromIdb=true;idbReady=true;}}catch{}
+  if(raw==null){try{const s=localStorage.getItem(E.key); if(s){raw=s;hadLocal=true;}}catch{}}
+  if(raw!=null){
+    try{db=E.library(JSON.parse(raw));}
+    catch{
+      corrupt=true;
+      if(fromIdb){try{const s=localStorage.getItem(E.key); if(s&&s!==raw){db=E.library(JSON.parse(s));hadLocal=true;fromIdb=false;corrupt=false;}}catch{}}
+    }
+  }
+  if(!db)db={version:1,decks:seed.map(d=>E.deck(d))};
+  try{
+    const changed=E.installCatalog(db,catalog);
+    if(!corrupt&&(changed||!raw||(hadLocal&&!fromIdb)))persist();
+  }catch{warning='Không đọc hoặc lưu được dữ liệu trên trình duyệt. Bản dữ liệu cũ chưa bị ghi đè.';}
+  selected=db.decks[0]?.id;
+  try{recent=JSON.parse(localStorage.getItem('recall-recent-v1'));}catch{}
+  try{featuredCard=localStorage.getItem('recall-featured-card-v1')??(recent?.deck===featuredId?recent.card:null);}catch{}
+  if(featured()){selected=featuredId;mode='cards';}
+}
 const featured=()=>db.decks.find(d=>d.id===featuredId&&d.cards.length);
 const featuredFirst=decks=>[...decks].sort((a,b)=>(cambridgeOrder.get(a.id)??Infinity)-(cambridgeOrder.get(b.id)??Infinity));
 const resumeIndex=d=>Math.max(0,d.cards.findIndex(c=>c.id===(d.id===featuredId?featuredCard:recent?.deck===d.id?recent.card:null)));
-if(featured()){
-  selected=featuredId;mode='cards';
-}
 const current=()=>db.decks.find(d=>d.id===selected);
 const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
 function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
@@ -73,7 +134,41 @@ function muc(mood,title,message,action){
   panel.append(art,copy);return panel;
 }
 function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
-function persist(){try{localStorage.setItem(E.key,JSON.stringify(db));return true;}catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}}
+function persist(){
+  if(!db)return false;
+  try{return storeText(JSON.stringify(db));}
+  catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}
+}
+function saveDb(next){
+  try{if(storeText(JSON.stringify(next))){db=next;return true;}}
+  catch{}
+  return false;
+}
+function syncUndo(){
+  const b=$('undo');
+  if(!b)return;
+  b.disabled=!undoStack.length;
+  const last=undoStack.at(-1);
+  b.title=last?`Hoàn tác: ${last.label} (Ctrl+Z)`:'Chưa có thao tác để hoàn tác';
+}
+function snapshot(label){
+  try{
+    undoStack.push({label,data:JSON.stringify(db)});
+    if(undoStack.length>undoLimit)undoStack.shift();
+    syncUndo();
+  }catch{}
+}
+function undo(){
+  const last=undoStack.pop();
+  if(!last){notify('Không có thao tác để hoàn tác.');return;}
+  try{
+    const restored=JSON.parse(last.data);
+    if(!restored||!Array.isArray(restored.decks))throw Error();
+    db=restored;warning='';persist();syncUndo();
+    notify(`Đã hoàn tác: ${last.label}`);
+    render();
+  }catch{notify('Không hoàn tác được thao tác này.');}
+}
 function remember(d,c){
   if(!d||!c)return;
   recent={deck:d.id,card:c.id};
@@ -95,7 +190,7 @@ function nav(){
     if(d.id===selected)b.setAttribute('aria-current','true');$('decks').append(b);
   }
   $('references').setAttribute('aria-pressed',String(mode==='references'));
-  for(const [id,m] of [['home','home'],['collection','collection'],['today','today'],['anki','anki']])$(id).setAttribute('aria-pressed',String(mode===m));
+  for(const [id,m] of [['home','home'],['collection','collection'],['today','today'],['stats','stats'],['anki','anki']])$(id).setAttribute('aria-pressed',String(mode===m));
 }
 function shelf(decks){
   const grid=node('div',undefined,'deck-grid');
@@ -196,9 +291,8 @@ function saveAnki(data){
   if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');
   const deck=E.deck(data,true);
   const next={...db,decks:[deck,...db.decks]};
-  try{localStorage.setItem(E.key,JSON.stringify(next));}
-  catch{throw Error('Không lưu được bộ thẻ. Hãy kiểm tra dung lượng trống của trình duyệt.');}
-  db=next;
+  snapshot('Nhập bộ Anki');
+  if(!saveDb(next))throw Error('Không lưu được bộ thẻ. Hãy kiểm tra dung lượng trống của trình duyệt.');
   return ()=>{go('cards',deck.id);notify(`Đã nhập ${deck.cards.length} thẻ.`);};
 }
 function removeUnusedMedia(cards){
@@ -222,6 +316,7 @@ function render(){
   if(mode==='collection'){collection();return;}
   if(mode==='references'){referencePage();return;}
   if(mode==='today'){today();return;}
+  if(mode==='stats'){statsPage();return;}
   if(mode==='test-setup'){testSetup();return;}
   if(mode==='edit'){editor();return;}
   if(mode==='import'){importer();return;}
@@ -307,6 +402,74 @@ function today(){
   if(s.i>=s.queue.length){main.append(node('h2','Hoàn thành lượt ôn'),button('Kiểm tra lịch ôn',()=>go('today',null)));return;}
   progress(main,s.i,s.queue.length,'Tiến độ lượt ôn hôm nay');flash(null);
 }
+function reviewLog(){
+  return Array.isArray(db.reviews)?db.reviews.filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=3):[];
+}
+function dayKey(t){const d=new Date(t);return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;}
+function statsPage(){
+  const cards=db.decks.flatMap(d=>d.cards),now=Date.now(),day=86_400_000;
+  const start=new Date(now);start.setHours(0,0,0,0);const startTime=start.getTime();
+  const log=reviewLog();
+  const since=now-30*day,recent=log.filter(([t])=>t>=since);
+  const good=recent.filter(([,r])=>r>=2).length;
+  const retention=recent.length?Math.round(good/recent.length*100):null;
+  const counts=new Map();
+  for(const [t] of log){const k=dayKey(t);counts.set(k,(counts.get(k)??0)+1);}
+  const due=cards.filter(c=>c.due<=now).length,fresh=cards.filter(c=>c.seen===0).length;
+  const mature=cards.filter(c=>c.memory?.state===2&&c.interval>=21).length;
+  let streak=0;
+  for(let i=0;i<365;i++){
+    const n=counts.get(dayKey(startTime-i*day))??0;
+    if(n>0)streak++;
+    else if(i===0)continue;
+    else break;
+  }
+  main.append(node('h1','Thống kê'),node('p',`${cards.length} thẻ trong ${db.decks.length} bộ · ${log.length} lượt chấm điểm đã ghi.`,'muted'));
+  if(!log.length)main.append(node('p','Chưa có lượt ôn nào. Chấm điểm vài thẻ ở chế độ Đến hạn hoặc Learn để bắt đầu thống kê.','sheet'));
+  const grid=node('div',undefined,'stats-grid');
+  const tile=(label,value,note)=>{const el=node('div',undefined,'stat-tile');el.append(node('small',label),node('strong',String(value)),note?node('small',note):'');return el;};
+  grid.append(
+    tile('Đến hạn hôm nay',due,'thẻ cần ôn'),
+    tile('Tỉ lệ nhớ 30 ngày',retention===null?'—':`${retention}%`,retention===null?'chưa có dữ liệu':'Nhớ + Dễ trên tổng lượt'),
+    tile('Chuỗi ngày học',streak,streak?'ngày liên tiếp':'chưa bắt đầu'),
+    tile('Thẻ mới',fresh,`${mature} thẻ đã thuộc`)
+  );
+  main.append(grid);
+  const heat=node('section',undefined,'sheet flow');
+  heat.append(node('h2','Lượt ôn 12 tuần'),node('p','Mỗi ô là một ngày; ô càng đậm càng nhiều lượt.','muted'));
+  const hm=node('div',undefined,'heatmap');
+  for(let i=83;i>=0;i--){
+    const t=startTime-i*day,n=counts.get(dayKey(t))??0;
+    const cell=node('span');cell.className='heat-cell';
+    cell.dataset.level=String(n===0?0:n<=4?1:n<=9?2:n<=19?3:4);
+    cell.title=`${new Date(t).toLocaleDateString('vi-VN')}: ${n} lượt`;
+    hm.append(cell);
+  }
+  heat.append(hm);main.append(heat);
+  const fc=node('section',undefined,'sheet flow');
+  fc.append(node('h2','7 ngày tới'),node('p','Số thẻ đến hạn theo từng ngày, gồm cả thẻ quá hạn.','muted'));
+  const buckets=Array(7).fill(0);
+  for(const c of cards){const idx=Math.floor((Math.max(c.due??0,now)-startTime)/day);if(idx>=0&&idx<7)buckets[idx]++;}
+  const max=Math.max(1,...buckets);
+  const chart=node('div',undefined,'forecast');
+  buckets.forEach((n,i)=>{
+    const col=node('div',undefined,'forecast-col'),bar=node('div',undefined,'forecast-bar');
+    bar.style.height=`${Math.max(4,Math.round(n/max*110))}px`;bar.title=`${n} thẻ`;
+    col.append(node('small',String(n)),bar,node('small',i===0?'Hôm nay':`+${i}`));chart.append(col);
+  });
+  fc.append(chart);main.append(fc);
+  const decks=featuredFirst(db.decks).filter(d=>d.cards.length);
+  if(decks.length){
+    const sec=node('section',undefined,'sheet flow');sec.append(node('h2','Theo bộ thẻ'));
+    const ul=node('ul',undefined,'entries');
+    for(const d of decks){
+      const li=node('li');
+      li.append(node('strong',d.title),node('p',`${d.cards.length} thẻ · ${d.cards.filter(c=>c.due<=now).length} đến hạn · ${d.cards.filter(c=>c.seen>0).length} đã luyện`));
+      ul.append(li);
+    }
+    sec.append(ul);main.append(sec);
+  }
+}
 function testSetup(){
   const d=current();main.append(node('h1','Thiết lập bài Test'));
   if(!d?.cards.length){main.append(node('p','Bộ này chưa có thẻ.'),button('Quay lại',()=>go('cards')));return;}
@@ -351,7 +514,7 @@ function flash(d){
   const passage=cambridgePassages.get(c.id)??c.passage;
   if(passage)stage.append(node('small',passage,'muted'));
   const read=c.media?.some(a=>a.kind==='audio')?'Đọc bằng giọng máy':'Đọc cụm tiếng Anh';
-  const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
+  const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{snapshot(c.star?'Bỏ đánh dấu':'Đánh dấu');c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
   main.append(stage);
   const counter=node('span',`${s.i+1} / ${s.queue.length}`,'card-counter');
   if(mode==='cards'){
@@ -368,7 +531,7 @@ function flash(d){
     main.append(counter);
     const now=Date.now();
     const grades=row(...['Quên','Khó','Nhớ','Dễ'].map((x,i)=>{
-      const b=button(x,()=>{mark(c,i);s.i++;s.flip=false;render();($('flip')??main).focus();});
+      const b=button(x,()=>gradeCurrent(i));
       b.disabled=!s.flip;
       if(s.flip){
         const minutes=Math.max(1,Math.round((E.rate(c,i,now).due-now)/60_000));
@@ -382,7 +545,20 @@ function flash(d){
   if((englishFirst?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
-function mark(c,i){Object.assign(c,E.rate(c,i));persist();}
+function mark(c,i){
+  snapshot('Chấm điểm');
+  Object.assign(c,E.rate(c,i));
+  const log=Array.isArray(db.reviews)?db.reviews:[];
+  log.push([Date.now(),i]);
+  db.reviews=log.slice(-20000);
+  persist();
+}
+function gradeCurrent(i){
+  const s=session;
+  if(!s?.flip||!s.queue[s.i])return;
+  const c=s.queue[s.i];
+  mark(c,i);s.i++;s.flip=false;render();($('flip')??main).focus();
+}
 function quiz(d){
   const s=session,c=s.queue[s.i], isContext=mode==='context', listening=mode==='listen';
   const type=s.testType??'mixed';
@@ -501,7 +677,7 @@ function captureEditor(){
       const result=RecallCapture.save(db,E,{front:meaning.value,back:word.value,context:context.value,source:source.value});
       if(result.status==='duplicate'){message.textContent='Thẻ này đã có trong bộ Từ lưu khi lướt web.';return;}
       if(result.status==='full'){message.textContent='Bộ thẻ hoặc thư viện đã đầy.';return;}
-      localStorage.setItem(E.key,JSON.stringify(result.next));db=result.next;captureDraft=null;
+      snapshot('Lưu từ khi lướt web');if(!saveDb(result.next))throw Error('save failed');captureDraft=null;
       go('cards',result.deck.id);notify('Đã lưu từ vào kho.');
     }catch{message.textContent='Không lưu được thẻ. Kiểm tra từ, nghĩa và dung lượng trình duyệt.';}
   });
@@ -531,7 +707,7 @@ function editor(){
   }
   const save=node('button','Lưu','primary'),controls=row(save,button('Hủy',()=>go(c?'list':'cards')));
   if(d&&!c)controls.append(button('Xóa bộ',()=>{deleteId=d.id;$('delete-dialog').showModal();},'danger'));
-  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())removeUnusedMedia([c]);go('list');},'danger');controls.append(remove);}
+  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;snapshot('Xóa thẻ');d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())removeUnusedMedia([c]);go('list');},'danger');controls.append(remove);}
   const error=node('p',undefined,'bad');error.setAttribute('role','alert');f.append(error,controls);main.append(f);
   f.addEventListener('submit',e=>{
     e.preventDefault();try{
@@ -539,10 +715,11 @@ function editor(){
         const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
         const card=E.deck({title:'x',cards:[{...c,...data}]},true).cards[0];
         if((data.source&&!card.source)||(data.image&&!card.image))throw Error('Chỉ hỗ trợ đường dẫn http hoặc https.');
-        if(c.id){if(c.front!==card.front||c.back!==card.back)Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});Object.assign(c,card);}else{if(d.cards.length>=5000)throw Error('Bộ đã đủ 5.000 thẻ.');d.cards.push(card);}
+        if(c.id){snapshot('Sửa thẻ');if(c.front!==card.front||c.back!==card.back)Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});Object.assign(c,card);}else{if(d.cards.length>=5000)throw Error('Bộ đã đủ 5.000 thẻ.');snapshot('Thêm thẻ');d.cards.push(card);}
         persist();go('list');
       }else{
         if(!d&&db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');
+        snapshot(d?'Đổi tên bộ':'Tạo bộ thẻ');
         const newDeck=E.deck({title:title.value,topic:topic.value,cards:[]});
         if(d){d.title=newDeck.title;d.topic=newDeck.topic;}else db.decks.unshift(newDeck);
         persist();go(d?'cards':'list',d?.id??newDeck.id);
@@ -582,7 +759,7 @@ function importer(){
   const dupLabel=node('label',' Bỏ qua cặp mặt trước/mặt sau trùng');
   const dedupe=node('input');dedupe.type='checkbox';dedupe.checked=true;dupLabel.prepend(dedupe);f.append(dupLabel);
   const msg=node('p');msg.setAttribute('role','status');const preview=node('ol',undefined,'entries');
-  const save=button('Thêm thẻ',()=>{d.cards.push(...parsed);persist();go('list');notify(`Đã thêm ${parsed.length} thẻ.`);},'primary');save.disabled=true;
+  const save=button('Thêm thẻ',()=>{snapshot('Nhập thẻ');d.cards.push(...parsed);persist();go('list');notify(`Đã thêm ${parsed.length} thẻ.`);},'primary');save.disabled=true;
   let parsed=[];
   const reset=()=>{parsed=[];save.disabled=true;preview.replaceChildren();msg.textContent='';};input.addEventListener('input',reset);sel.addEventListener('change',reset);
   dedupe.addEventListener('change',reset);
@@ -621,6 +798,8 @@ $('new').addEventListener('click',()=>openEditor());
 $('library-toggle').addEventListener('click',()=>setLibrary($('library-toggle').getAttribute('aria-expanded')!=='true'));
 $('references').addEventListener('click',()=>go('references',null));
 $('today').addEventListener('click',()=>go('today',null));
+$('stats').addEventListener('click',()=>go('stats',null));
+$('undo').addEventListener('click',undo);
 $('anki').hidden=!ankiEnabled;
 $('anki').addEventListener('click',()=>{$('search').value='';go('anki',null);});
 $('backup').addEventListener('click',()=>{
@@ -635,18 +814,40 @@ $('file').addEventListener('change',async e=>{
     const x=JSON.parse(await f.text());
     if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);db.decks.unshift(d);persist();go('cards',d.id);return;}
     const incoming=E.library(x);if(!window.confirm('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?'))return;
+    snapshot('Khôi phục bản sao lưu');
     E.installCatalog(incoming,catalog);
-    localStorage.setItem(E.key,JSON.stringify(incoming));
-    db=incoming;warning='';go('cards',featured()?.id??db.decks[0]?.id??null);
+    if(!saveDb(incoming))throw Error('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');
+    warning='';go('cards',featured()?.id??db.decks[0]?.id??null);
   }catch(err){notify(err instanceof SyntaxError?'Tệp không phải JSON hợp lệ.':err.message);}
 });
 $('delete-dialog').addEventListener('close',()=>{
   const dialog=$('delete-dialog'),value=dialog.returnValue;dialog.returnValue='';
-  if(value==='delete'){const removed=db.decks.find(d=>d.id===deleteId);db.decks=db.decks.filter(d=>d.id!==deleteId);if(persist()&&removed)removeUnusedMedia(removed.cards);go('cards',featured()?.id??db.decks[0]?.id??null);}deleteId=null;
+  if(value==='delete'){snapshot('Xóa bộ thẻ');const removed=db.decks.find(d=>d.id===deleteId);db.decks=db.decks.filter(d=>d.id!==deleteId);if(persist()&&removed)removeUnusedMedia(removed.cards);go('cards',featured()?.id??db.decks[0]?.id??null);}deleteId=null;
 });
+const isTyping=t=>t instanceof HTMLElement&&(t.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t.tagName));
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented||$('delete-dialog').open||mode!=='cards'||!session?.queue.length||!(e.target===main||e.target===$('flip')))return;
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);}
+  if($('delete-dialog').open)return;
+  const typing=isTyping(e.target);
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'){
+    if(typing)return;
+    e.preventDefault();undo();return;
+  }
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented||typing||!session?.queue.length)return;
+  const s=session;
+  if(mode==='cards'){
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);return;}
+    if((e.key===' '||e.key==='Enter')&&e.target===main){e.preventDefault();s.flip=!s.flip;render();$('flip')?.focus();return;}
+    const c=s.queue[s.i];
+    if(!c)return;
+    if(e.key.toLowerCase()==='s'){e.preventDefault();snapshot(c.star?'Bỏ đánh dấu':'Đánh dấu');c.star=!c.star;persist();render();$('flip')?.focus();return;}
+    if(e.key.toLowerCase()==='e'){e.preventDefault();openEditor(current(),c);return;}
+  }else if(mode==='review'||mode==='mistakes'||mode==='today'){
+    if((e.key===' '||e.key==='Enter')&&e.target===main&&!s.flip){e.preventDefault();s.flip=true;render();$('flip')?.focus();return;}
+    if(s.flip&&['1','2','3','4'].includes(e.key)){e.preventDefault();gradeCurrent(Number(e.key)-1);return;}
+  }else if(quizModes.includes(mode)){
+    if(s.feedback){if((e.key==='Enter'||e.key===' ')&&e.target===main)$('continue')?.click();return;}
+    if(/^[1-9]$/.test(e.key)){const b=main.querySelectorAll('.options button')[Number(e.key)-1];if(b&&!b.disabled)b.click();}
+  }
 });
 function openCapture(){
   if(!location.hash.startsWith('#capture?'))return false;
@@ -656,5 +857,8 @@ function openCapture(){
   captureDraft=draft;go('capture',null);return true;
 }
 window.addEventListener('hashchange',openCapture);
-if(!openCapture())render();
+bootstrapDb().then(()=>{syncUndo(); if(!openCapture())render();}).catch(()=>{
+  if(!db){try{db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,catalog);}catch{}}
+  try{syncUndo(); if(!openCapture())render();}catch{}
+});
 if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
