@@ -184,8 +184,9 @@ search.sheet button,.study-settings button{min-height:48px}
 .deck-tile{min-width:0;display:grid;align-content:start;gap:8px;text-align:left;min-height:128px;padding:14px;border-radius:14px;overflow-wrap:anywhere}
 .deck-tile small{text-align:left}.tile-art{color:var(--accent);font-size:1.3rem}
 .study-card.study-card{box-shadow:0 5px 0 #151733}
-.passage-jump{display:grid;gap:4px;margin-block:10px;color:var(--muted)}
-.passage-jump select{min-width:0;max-width:100%}
+.passage-jump{display:grid;gap:.4rem;margin-block:1rem;color:var(--ink)}
+.passage-jump label{font-size:1.0625rem;font-weight:750;line-height:1.35}
+.passage-jump select{min-width:0;max-width:100%;min-height:48px;padding:.6rem .8rem;border-radius:.7rem;font-size:1.125rem;font-weight:700;line-height:1.35}
 .anki-assets{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-block:10px;min-width:0}
 .anki-assets>div{max-width:100%;min-width:0}
 .anki-assets audio{width:min(280px,100%);min-width:min(260px,75vw)}
