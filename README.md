@@ -2,6 +2,10 @@
 
 [Mở Recall Desk](https://kimkenpkl.github.io/recall-desk-web/)
 
+[Tải Recall Desk cho Android (APK)](https://github.com/KimKenPkl/recall-desk-web/releases/latest/download/Recall-Desk.apk)
+
+Android 8 trở lên. Cài APK rồi mở **Recall Desk** từ màn hình ứng dụng. Bộ thẻ và giao diện có sẵn để học ngoại tuyến. Để chuyển tiến độ từ web, dùng **Sao lưu** trên web rồi **Khôi phục** tệp JSON trong app; hai nơi lưu dữ liệu riêng.
+
 Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài khoản.
 
 ## Lộ trình, Thi thử và Đề cương

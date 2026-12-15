@@ -1,5 +1,7 @@
 'use strict';
 const E=Recall, $=id=>document.getElementById(id), main=$('main');
+const androidFiles=window.RecallAndroid;
+if(androidFiles)document.documentElement.dataset.android='';
 {
   const picker=$('theme'),root=document.documentElement;
   const night=matchMedia('(prefers-color-scheme: dark)');
@@ -26,6 +28,10 @@ const E=Recall, $=id=>document.getElementById(id), main=$('main');
 }
 const cambridge=[RecallCambridge20,RecallCambridge21,RecallCambridge19,RecallCambridge18];
 const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary];
+const vocabularyDecks=new Set(catalog.map(d=>d.id));
+const flashDirectionKey='recall-flash-direction';
+let englishPrompt=true;
+try{englishPrompt=localStorage.getItem(flashDirectionKey)!=='vi';}catch{}
 const cambridgeOrder=new Map(cambridge.map((d,i)=>[d.id,i]));
 const ankiEnabled=document.documentElement.dataset.anki==='ready';
 const cambridgePassages=new Map(cambridge.flatMap(d=>d.cards.map(c=>[c.id,c.passage])));
@@ -321,7 +327,15 @@ function referencePage(){
   main.append(node('h1','Nguồn tham khảo'),credit,anki,list);
 }
 function download(name,body,type='application/json'){
-  const u=URL.createObjectURL(new Blob([body],{type}));const a=node('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  const blob=new Blob([body],{type});
+  if(androidFiles){
+    if(blob.size>50*1024*1024)return notify('Tệp vượt quá giới hạn 50 MB.');
+    const reader=new FileReader();
+    reader.onload=()=>androidFiles.save(name,type.split(';')[0],reader.result.split(',')[1]);
+    reader.onerror=()=>notify('Không đọc được tệp để lưu.');
+    reader.readAsDataURL(blob);return;
+  }
+  const u=URL.createObjectURL(blob);const a=node('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
 }
 function filename(s){return s.replace(/[^\p{L}\p{N}_ -]/gu,'').trim().slice(0,45)||'bo-the';}
 function showMedia(c,host){
@@ -567,9 +581,24 @@ function testSetup(){
 function flash(d){
   const s=session,c=s.queue[s.i];
   clock(c);
-  const englishFirst=!c.template&&(cambridgePassages.has(c.id)||cambridgeOrder.has(d?.id));
-  const back=(s.flip!==s.reverse)!==englishFirst;
+  const bilingual=!c.template&&(cambridgePassages.has(c.id)||vocabularyDecks.has((d??owner(c))?.id));
+  const chooseLanguage=mode==='cards'&&bilingual;
+  const back=s.flip!==(chooseLanguage?englishPrompt:bilingual!==s.reverse);
   if(mode==='cards')remember(d,c);
+  if(chooseLanguage){
+    const control=node('div',undefined,'passage-jump flash-direction');
+    const label=node('label','Chiều học thẻ'),select=node('select');
+    select.id='flash-direction';label.htmlFor=select.id;
+    select.add(new Option('EN → VI · Tiếng Anh trước','en'));
+    select.add(new Option('VI → EN · Tiếng Việt trước','vi'));
+    select.value=englishPrompt?'en':'vi';
+    select.onchange=()=>{
+      englishPrompt=select.value==='en';s.flip=false;
+      try{localStorage.setItem(flashDirectionKey,select.value);}catch{}
+      render();$('flash-direction').focus({preventScroll:true});
+    };
+    control.append(label,select);main.append(control);
+  }
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
   const faces=node('span',undefined,'card-faces');
@@ -579,8 +608,9 @@ function flash(d){
     body.dataset.side=answer?'answer':'prompt';
     if(back!==answer)body.setAttribute('aria-hidden','true');
     const face=node('strong',answer?c.back:c.front);
-    if(answer&&(englishFirst||c.ipa||c.media?.length))face.lang='en';
-    const label=englishFirst?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
+    if(bilingual)face.lang=answer?'en':'vi';
+    else if(answer&&(c.ipa||c.media?.length))face.lang='en';
+    const label=bilingual?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
     body.append(node('small',label,'face-tag'),face);
     if(answer&&c.ipa)body.append(node('small',c.ipa,'face-ipa'));
     body.append(node('small',faceButtonLabel,'face-flip'));
@@ -604,7 +634,7 @@ function flash(d){
     const controls=row(
       button('Trộn thẻ',()=>{s.queue=E.shuffle(s.queue);s.i=0;s.flip=false;render();$('flip').focus();}),
       row(prev,counter,next),
-      button('Đảo mặt',()=>{s.reverse=!s.reverse;s.flip=false;render();$('flip').focus();})
+      ...(!chooseLanguage?[button('Đảo mặt',()=>{s.reverse=!s.reverse;s.flip=false;render();$('flip').focus();})]:[])
     );
     controls.classList.add('card-controls');main.append(controls);
     const meter=node('div',undefined,'deck-position');progress(meter,s.i+1,s.queue.length,'Vị trí trong bộ thẻ');
@@ -624,7 +654,7 @@ function flash(d){
     }));
     main.append(grades,node('small','Space lật · 1–4 chấm · E sửa · F sao · S treo · B ẩn · U hoàn tác'));
   }
-  if((englishFirst?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
+  if((bilingual?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
 function mark(c,i){
@@ -837,6 +867,14 @@ function importer(){
   const templates=row();
   for(const [name,ext] of [['Tải mẫu Excel','xlsx'],['Tải mẫu CSV','csv']]){
     const a=node('a',name);a.href=`./mau-nhap-the.${ext}`;a.download='';templates.append(a);
+    if(androidFiles)a.onclick=async event=>{
+      event.preventDefault();
+      try{
+        const response=await fetch(a.href);
+        if(!response.ok)throw Error();
+        download(`mau-nhap-the.${ext}`,await response.blob(),ext==='csv'?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }catch{notify('Không tải được tệp mẫu.');}
+    };
   }
   guide.append(templates);
   const demo=node('dl',undefined,'sample-card');
@@ -962,4 +1000,4 @@ bootstrapDb().then(()=>{syncUndo(); if(!openCapture())render();}).catch(()=>{
   if(!db){try{db={version:1,decks:seed.map(d=>E.deck(d))};E.installCatalog(db,catalog);}catch{}}
   try{syncUndo(); if(!openCapture())render();}catch{}
 });
-if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(!androidFiles&&location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -34,8 +34,8 @@ function printDeck(d){
   sheet.append(table);document.body.append(sheet);document.body.classList.add('printing-deck');
   const cleanup=()=>{sheet.remove();document.body.classList.remove('printing-deck');};
   window.addEventListener('afterprint',cleanup,{once:true});
-  window.print();
-  setTimeout(cleanup,1000);
+  if(androidFiles)androidFiles.printPage();
+  else{window.print();setTimeout(cleanup,1000);}
 }
 
 function cardAction(key){
