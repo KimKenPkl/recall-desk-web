@@ -153,6 +153,8 @@ Lưu giới hạn|Save limits
 Tìm nội dung|Search card content
 Đánh dấu mức độ nhớ|Mark recall
 Công cụ thẻ|Card tools
+Toàn màn hình|Full screen
+Thoát toàn màn hình|Exit full screen
 Học (phút)|Study (minutes)
 Nghỉ (phút)|Break (minutes)
 Giờ học|Focus time

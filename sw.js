@@ -1,6 +1,6 @@
 'use strict';
-const cacheName='recall-desk-shell-v33';
-const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./mode-icons.svg','./style.css?v=33','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=23','./vocab.js?v=5','./nawl.js?v=1','./cambridge-ielts-20.js?v=2','./cambridge-ielts-19-extra.js?v=1','./cambridge-ielts-19.js?v=2','./cambridge-ielts-18-extra.js?v=1','./cambridge-ielts-18.js?v=2','./anki-media.js?v=1','./anki-import.js?v=1','./language.js?v=33','./vocab-tools.js?v=30','./pomodoro.js?v=33','./app.js?v=33','./muc-pop.svg','./muc-face.svg','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
+const cacheName='recall-desk-shell-v34';
+const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./mode-icons.svg','./style.css?v=34','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=23','./vocab.js?v=5','./nawl.js?v=1','./cambridge-ielts-20.js?v=2','./cambridge-ielts-19-extra.js?v=1','./cambridge-ielts-19.js?v=2','./cambridge-ielts-18-extra.js?v=1','./cambridge-ielts-18.js?v=2','./anki-media.js?v=1','./anki-import.js?v=1','./language.js?v=34','./vocab-tools.js?v=30','./pomodoro.js?v=33','./app.js?v=34','./muc-pop.svg','./muc-face.svg','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
 for(const font of ['baloo-2','nunito'])for(const subset of ['latin','latin-ext','vietnamese'])files.push(`./vendor/${font}-${subset}.woff2`);
 for(const subset of ['latin','vietnamese'])for(const weight of [400,700])files.push(`./vendor/be-vietnam-pro-${subset}-${weight}.woff2`);
 files.push('./study.js?v=27','./practice.js?v=23','./transfer.js?v=21','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/fflate.js','./vendor/recall.anki2');

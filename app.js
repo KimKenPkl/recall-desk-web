@@ -377,10 +377,12 @@ function removeUnusedMedia(cards){
   if(keys.size)void RecallAnkiMedia.remove([...keys]).catch(()=>notify('Đã xóa thẻ nhưng chưa dọn được media trên thiết bị.'));
 }
 function speech(str){
+  if(typeof androidFiles?.speakEnglish==='function'){androidFiles.speakEnglish(str);return;}
   if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){notify('Trình duyệt chưa hỗ trợ đọc thành tiếng.');return;}
   const u=new SpeechSynthesisUtterance(str);u.lang='en-GB';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc khả dụng trên thiết bị này.');};speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function render(){
+  if(mode!=='cards'&&document.documentElement.classList.contains('study-focused'))leaveStudyFocus();
   clearInterval(practiceTimer);
   stopAnki?.();stopAnki=null;
   mediaRender++;
@@ -604,6 +606,11 @@ function flash(d){
     };
     control.append(label,select);main.querySelector('.flash-settings').append(control);
   }
+  if(mode==='cards'){
+    for(const child of main.children)child.classList.add('study-chrome');
+    studyToolbar.hidden=false;
+    main.append(studyToolbar);
+  }
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
   const faces=node('span',undefined,'card-faces');
@@ -651,7 +658,10 @@ function flash(d){
     const controls=row(prev,counter,next);
     controls.classList.add('card-controls');main.append(controls);
     const quick=row(pronunciation);
-    if(bilingual)quick.append(button('Luyện đặt câu',()=>sentenceExercise(c)));
+    if(bilingual)quick.append(button('Luyện đặt câu',()=>{
+      if(document.documentElement.classList.contains('study-focused'))leaveStudyFocus();
+      sentenceExercise(c);
+    }));
     quick.classList.add('flash-quick');main.append(quick);
     const extra=node('details',undefined,'flash-extra');
     extra.append(node('summary','Công cụ thẻ'),tools);
@@ -1042,6 +1052,7 @@ $('ui-language').addEventListener('click',()=>{
   try{localStorage.setItem(languageKey,language);}catch{}
   translateShell();
   refreshPomodoroLanguage();
+  setStudyFocus(studyRoot.classList.contains('study-focused'));
   if(db)render();
 });
 $('collection').addEventListener('click',()=>{$('search').value='';go('collection',null);});
@@ -1055,6 +1066,41 @@ for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
 }
 translateShell();
 const refreshPomodoroLanguage=mountPomodoro();
+const studyToolbar=$('study-toolbar'),focusStudy=$('focus-study');
+const studyRoot=document.documentElement;
+let nativeStudyFocus=false;
+function setStudyFocus(active){
+  studyRoot.classList.toggle('study-focused',active);
+  focusStudy.setAttribute('aria-pressed',String(active));
+  focusStudy.textContent=ui(active?'Thoát toàn màn hình':'Toàn màn hình');
+}
+function leaveStudyFocus(){
+  setStudyFocus(false);
+  nativeStudyFocus=false;
+  if(document.fullscreenElement===studyRoot)document.exitFullscreen().catch(()=>{});
+}
+focusStudy.onclick=async()=>{
+  $('pomodoro').open=false;
+  if(studyRoot.classList.contains('study-focused')){leaveStudyFocus();return;}
+  setStudyFocus(true);
+  window.scrollTo(0,0);
+  if(!androidFiles&&studyRoot.requestFullscreen){
+    try{
+      await studyRoot.requestFullscreen();
+      if(!studyRoot.classList.contains('study-focused'))leaveStudyFocus();
+      else nativeStudyFocus=true;
+    }catch{}
+  }
+  if(studyRoot.classList.contains('study-focused'))$('flip')?.focus({preventScroll:true});
+};
+document.addEventListener('fullscreenchange',()=>{
+  if(nativeStudyFocus&&!document.fullscreenElement){nativeStudyFocus=false;setStudyFocus(false);}
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&studyRoot.classList.contains('study-focused')){
+    leaveStudyFocus();focusStudy.focus({preventScroll:true});
+  }
+});
 $('undo').addEventListener('click',undo);
 $('anki').hidden=!ankiEnabled;
 $('anki').addEventListener('click',()=>{$('search').value='';go('anki',null);});

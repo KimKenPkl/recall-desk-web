@@ -11,12 +11,15 @@ import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -25,6 +28,9 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private byte[] pending;
+    private TextToSpeech speech;
+    private String pendingSpeech;
+    private boolean speechReady;
 
     private static boolean local(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPort() == -1;
@@ -96,7 +102,46 @@ public final class MainActivity extends Activity {
 
     private void tell(String text) { Toast.makeText(this, text, Toast.LENGTH_SHORT).show(); }
 
+    private void speakEnglish(String text) {
+        if (isDestroyed()) return;
+        if (speechReady) {
+            if (speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "recall-english") == TextToSpeech.ERROR)
+                speechUnavailable();
+            return;
+        }
+        pendingSpeech = text;
+        if (speech != null) return;
+        speech = new TextToSpeech(this, status -> web.post(() -> {
+            if (isDestroyed()) return;
+            speechReady = status == TextToSpeech.SUCCESS
+                && speech.setLanguage(Locale.UK) >= TextToSpeech.LANG_AVAILABLE;
+            String queued = pendingSpeech;
+            pendingSpeech = null;
+            if (!speechReady) {
+                speech.shutdown();
+                speech = null;
+                speechUnavailable();
+                return;
+            }
+            speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) {}
+                @Override public void onError(String id) { runOnUiThread(MainActivity.this::speechUnavailable); }
+            });
+            if (queued != null) speakEnglish(queued);
+        }));
+    }
+
+    private void speechUnavailable() {
+        if (!isDestroyed()) tell("Không phát được giọng Anh–Anh. Kiểm tra hoặc tải giọng English (United Kingdom) trong cài đặt Chuyển văn bản thành giọng nói.");
+    }
+
     public final class DeviceFiles {
+        @JavascriptInterface public void speakEnglish(String text) {
+            if (text == null || text.trim().isEmpty() || text.length() > TextToSpeech.getMaxSpeechInputLength()) return;
+            runOnUiThread(() -> MainActivity.this.speakEnglish(text));
+        }
+
         @JavascriptInterface public void save(String name, String type, String encoded) {
             if (encoded == null || encoded.length() > ((MAX_BYTES + 2) / 3) * 4) {
                 runOnUiThread(() -> tell("Tệp vượt quá giới hạn 50 MB.")); return;
@@ -166,6 +211,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (speech != null) speech.shutdown();
         if (picker != null) picker.onReceiveValue(null);
         web.removeJavascriptInterface("RecallAndroid");
         web.destroy();
