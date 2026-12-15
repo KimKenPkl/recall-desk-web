@@ -51,9 +51,9 @@ with sync_playwright() as playwright:
         page.evaluate("navigator.serviceWorker.ready")
         page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
         context.set_offline(True)
-        for year in (19, 18):
+        for year in (21, 19, 18):
             deck = page.evaluate("(title)=>JSON.parse(localStorage['recall-desk-v1']).decks.find(d=>d.title===title)",f"Cambridge IELTS {year}")
-            assert len(deck["cards"]) >= 600
+            assert len(deck["cards"]) >= (432 if year == 21 else 600)
             if width == 1366 and year == 19:
                 assert deck["cards"][0]["seen"] == 4
                 assert deck["cards"][0]["front"] == "Nghĩa đã sửa 1.1"
@@ -78,7 +78,7 @@ with sync_playwright() as playwright:
         expect(page.locator("main h1")).to_have_text("Cambridge IELTS 20")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         assert not errors, errors
-        print(f"PASS {width}px: Cambridge 18/19, 12 passages, short practice, offline, Cambridge 20 default")
+        print(f"PASS {width}px: Cambridge 18/19/21, 12 passages, short practice, offline, Cambridge 20 default")
         context.close()
 if server:
     server.shutdown()

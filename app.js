@@ -1,6 +1,6 @@
 'use strict';
 const E=Recall, $=id=>document.getElementById(id), main=$('main');
-const cambridge=[RecallCambridge20,RecallCambridge19,RecallCambridge18];
+const cambridge=[RecallCambridge20,RecallCambridge21,RecallCambridge19,RecallCambridge18];
 const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary];
 const cambridgeOrder=new Map(cambridge.map((d,i)=>[d.id,i]));
 const ankiEnabled=document.documentElement.dataset.anki==='ready';

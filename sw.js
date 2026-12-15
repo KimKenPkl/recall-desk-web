@@ -1,7 +1,8 @@
 'use strict';
-const cacheName='recall-desk-shell-v16';
-const files=['./','./index.html','./style.css?v=13','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=16','./vocab.js?v=5','./nawl.js?v=1','./vendor/read-excel-file-5.8.8.js','./cambridge-ielts-20.js?v=2','./cambridge-ielts-19-extra.js?v=1','./cambridge-ielts-19.js?v=2','./cambridge-ielts-18-extra.js?v=1','./cambridge-ielts-18.js?v=2','./anki-media.js?v=1','./anki-import.js?v=1','./app.js?v=16','./muc-pop.svg','./muc-face.svg','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
+const cacheName='recall-desk-shell-v17';
+const files=['./','./index.html','./style.css?v=13','./vendor/ts-fsrs-5.4.2.js','./engine.js?v=16','./vocab.js?v=5','./nawl.js?v=1','./vendor/read-excel-file-5.8.8.js','./cambridge-ielts-20.js?v=2','./cambridge-ielts-19-extra.js?v=1','./cambridge-ielts-19.js?v=2','./cambridge-ielts-18-extra.js?v=1','./cambridge-ielts-18.js?v=2','./anki-media.js?v=1','./anki-import.js?v=1','./app.js?v=17','./muc-pop.svg','./muc-face.svg','./mau-nhap-the.xlsx','./mau-nhap-the.csv','./NAWL-NOTICE.txt'];
 files.push('./capture.js?v=1');
+files.push('./cambridge-ielts-21.js?v=1');
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('recall-desk-shell-')&&key!==cacheName).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
