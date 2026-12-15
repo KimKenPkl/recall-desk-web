@@ -78,6 +78,16 @@ h1{font:800 clamp(1.65rem,1.2rem + 1.6vw,2.65rem)/1.12 "Segoe UI",system-ui,sans
 .entries li>button{display:block;margin-top:.5rem}
 .flow[hidden],label[hidden]{display:none}
 search.sheet button,.study-settings button{min-height:48px}
+.practice{overflow-wrap:anywhere;min-width:0}
+.practice :is(input,select,textarea,button){min-height:48px;max-width:100%;font-size:1rem}
+.practice :user-invalid{border-color:#b22b32}
+.practice fieldset{min-width:0;border:1px solid var(--line);border-radius:.7rem;padding:1rem;margin:0}
+.practice legend{font-weight:700;max-width:100%;padding-inline:.4rem}
+.practice .pick{display:flex;align-items:center;gap:.6rem;min-height:48px;cursor:pointer}
+.practice .pick input{width:20px;min-height:20px;flex:none;accent-color:var(--accent)}
+.practice .timer{position:sticky;top:0;background:var(--paper);padding:.75rem 0;z-index:1;font-variant-numeric:tabular-nums}
+.practice details{border-bottom:1px solid var(--line);padding:.65rem 0}
+.practice summary{cursor:pointer;font-weight:600}
 .card-tools button,.card-controls button{font-size:.9rem}
 .card-controls{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:14px 0;align-items:center}
 .card-controls>button:first-child{justify-self:start}

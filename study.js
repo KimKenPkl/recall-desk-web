@@ -81,7 +81,10 @@ function noteEditor(form,d,c){
         const card=E.deck({title:'x',cards:[{...old,...data,...part,tags:E.tags(tags.value),
           ...(c.id&&!c.template?{}:{template,noteId,group,raw:template==='cloze'?raw:''})}]},true).cards[0];
         if((data.source&&!card.source)||(data.image&&!card.image))throw Error('Chỉ hỗ trợ đường dẫn http hoặc https.');
-        if(old&&(old.front!==card.front||old.back!==card.back))Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});
+        if(old&&(old.front!==card.front||old.back!==card.back)){
+          Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});
+          delete card.practice;
+        }
         return card;
       });
       if(linked.length>1&&!confirm(`Cập nhật cả ghi chú (${linked.length} thẻ → ${cards.length} thẻ)?`))return false;

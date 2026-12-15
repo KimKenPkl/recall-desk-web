@@ -9,9 +9,9 @@ let stopAnki, mediaRender=0;
 let captureDraft=null;
 let cardMotion='';
 const objectUrls=new Set();
-const modes={cards:'Lật thẻ',learn:'Learn',context:'Điền cụm từ',listen:'Nghe chép',test:'Test',match:'Ghép cặp',review:'Đến hạn',mistakes:'Lỗi hay sai',list:'Danh sách'};
+const modes={cards:'Lật thẻ',learn:'Learn',context:'Điền cụm từ',listen:'Nghe chép',test:'Test',match:'Ghép cặp',review:'Đến hạn',mistakes:'Lỗi hay sai',list:'Danh sách',path:'Lộ trình',exam:'Thi thử',guide:'Đề cương'};
 const quizModes=['learn','context','listen','test'];
-const modeIcons={cards:'▤',learn:'◈',test:'▣',match:'⊞',context:'▱',listen:'♪',review:'◷',mistakes:'☆',list:'☷'};
+const modeIcons={cards:'▤',learn:'◈',test:'▣',match:'⊞',context:'▱',listen:'♪',review:'◷',mistakes:'☆',list:'☷',path:'◇',exam:'◴',guide:'▥'};
 const references=[
   ['ENG 3000','Từ vựng IELTS chia theo cấp độ, có phát âm, hình và câu ví dụ.','https://ielt-3000.aistudybuddy.net/','https://unikorn.vn/p/eng-3000'],
   ['FlipLab','Thử luồng nhập bảng, tạo flashcard từ tài liệu và ôn lặp lại.','https://fliplab.io.vn/features','https://unikorn.vn/p/fliplab'],
@@ -342,6 +342,7 @@ function speech(str){
   const u=new SpeechSynthesisUtterance(str);u.lang='en-GB';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc khả dụng trên thiết bị này.');};speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function render(){
+  clearInterval(practiceTimer);
   stopAnki?.();stopAnki=null;
   mediaRender++;
   for(const url of objectUrls)URL.revokeObjectURL(url);
@@ -389,12 +390,14 @@ function render(){
     main.append(muc('idle',at>0?'Học tiếp nhé?':'Vào học cùng Mực',message,start));
   }
   const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
-  for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list']){
+  for(const k of ['cards','learn','test','match','context','listen','review','mistakes','list','path','exam','guide']){
     const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
     const icon=node('span',modeIcons[k],'mode-icon');icon.setAttribute('aria-hidden','true');b.prepend(icon);
     b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);
   }
   main.append(tabs);
+  if(mode==='guide')return studyGuide(pool);
+  if(mode==='path'||mode==='exam')return practicePage(pool);
   if(mode==='cards'&&isCambridge&&pool.cards.some(c=>cambridgePassages.has(c.id))){
     const jump=node('select');jump.id='passage-jump';
     const label=node('label','Chuyển đến bài Reading');label.htmlFor=jump.id;
@@ -599,6 +602,7 @@ function flash(d){
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
 function mark(c,i){
   snapshot('Chấm điểm',c);
+  recordPractice(c,i>0);
   const kind=c.seen?'review':'fresh';
   Object.assign(c,E.rate(c,i));
   const log=Array.isArray(db.reviews)?db.reviews:[];
@@ -636,6 +640,7 @@ function quiz(d){
     if(s.feedback)return;
     const hit=judgment??E.correct(value,listening?{...c,alts:''}:c);
     if(mode!=='test')mark(c,hit?2:0);
+    else{recordPractice(c,hit);persist();}
     if(hit)s.score++;else{
       s.wrong.add(c);
       const n=s.retries.get(c.id)??0;
@@ -698,7 +703,12 @@ function match(){
   if(s.pairs.length<2){main.append(node('p','Cần ít nhất hai cặp khác nhau để chơi.'));return;}
   if(s.done.size===s.pairs.length){const secs=Math.max(1,Math.round((Date.now()-(s.startedAt||Date.now()))/1000));let best='';try{const bk='recall-match-best-'+(current()?.id||'all');const prev=Number(localStorage.getItem(bk));if(!prev||secs<prev){localStorage.setItem(bk,String(secs));best=' Kỷ lục mới!';}else best=` Kỷ lục: ${prev}s`;}catch{}main.append(node('h2',`Ghép đủ ${s.done.size} cặp · ${secs}s · ${s.moves} lượt.${best}`),button('Chơi lại',()=>go('match'),'primary'));return;}
   const cols=node('div',undefined,'split');
-  const choose=c=>{if(!s.pick){notify('Chọn một mặt trước ở cột trái.');return;}s.moves++;if(s.pick===c){s.done.add(c);s.msg='Ghép đúng.';}else{s.msg='Chưa khớp. Thử lại.';}s.pick=null;render();($('pair-'+s.pairs.findIndex(x=>!s.done.has(x)))??main).focus();};
+  const choose=c=>{
+    if(!s.pick){notify('Chọn một mặt trước ở cột trái.');return;}
+    s.moves++;recordPractice(s.pick,s.pick===c);persist();
+    if(s.pick===c){s.done.add(c);s.msg='Ghép đúng.';}else s.msg='Chưa khớp. Thử lại.';
+    s.pick=null;render();($('pair-'+s.pairs.findIndex(x=>!s.done.has(x)))??main).focus();
+  };
   for(const [left,cards] of [[true,s.pairs],[false,s.right]]){
     const col=node('div',undefined,'options');
     for(const c of cards){const b=button(left?c.front:c.back,()=>{if(left){s.pick=c;render();($('pair-'+s.pairs.indexOf(c))??main).focus();}else choose(c);});if(left){b.id='pair-'+s.pairs.indexOf(c);b.setAttribute('aria-pressed',String(c===s.pick));}b.disabled=s.done.has(c);col.append(b);}cols.append(col);

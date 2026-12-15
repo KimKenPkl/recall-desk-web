@@ -71,6 +71,10 @@
     const stat=Number.isFinite(x.due)&&x.due>=0;
     const media=keep&&Array.isArray(x.media)?x.media.slice(0,32).filter(a=>typeof a?.key==='string'&&/^[\w-]{1,90}\/[\w.-]{1,128}$/.test(a.key)&&['front','back'].includes(a.side)&&['audio','image'].includes(a.kind)).map(({key,side,kind,name})=>({key,side,kind,name:text(name,150)})):[];
     const extra={};
+    if(keep&&Array.isArray(x.practice)){
+      const results=x.practice.filter(v=>v===0||v===1).slice(-10);
+      if(results.length)extra.practice=results;
+    }
     if(x.tags)extra.tags=tags(x.tags);
     if(keep&&x.suspended===true)extra.suspended=true;
     if(keep&&Number.isFinite(x.buried)&&x.buried>0)extra.buried=x.buried;

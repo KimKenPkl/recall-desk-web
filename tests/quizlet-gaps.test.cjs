@@ -24,5 +24,9 @@ test('manifest is installable and wired into index/sw', () => {
   assert.match(html, /rel="manifest"/);
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(sw, /manifest\.webmanifest/);
-  assert.match(sw, /recall-desk-shell-v22/);
+  const version = html.match(/src="app\.js\?v=(\d+)"/)[1];
+  assert.ok(sw.includes(`recall-desk-shell-v${version}'`));
+  for(const [,asset] of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)\?v=\d+)"/g)){
+    assert.ok(sw.includes(`'./${asset}'`),`Missing offline asset: ${asset}`);
+  }
 });

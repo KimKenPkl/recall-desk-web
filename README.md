@@ -4,6 +4,12 @@
 
 Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài khoản.
 
+## Lộ trình, Thi thử và Đề cương
+
+- **Lộ trình** ưu tiên thẻ vừa sai, chuyển từ nhận biết sang viết theo kết quả gần đây. Đúng 3 lần liên tiếp được tính là đã vững. Mỗi thẻ giữ tối đa 10 kết quả từ v23, kể cả Test và ghép cặp. Có thể chọn bài đọc, nhãn, nhóm tiến độ và chiều hỏi.
+- **Thi thử** chấm cuối bài, hỗ trợ quay lại, hẹn giờ, tự xác nhận đáp án viết và luyện riêng câu sai. Chấm linh hoạt dùng quy tắc chữ viết, không suy diễn đồng nghĩa. Thi thử và Lộ trình không thay đổi lịch FSRS.
+- **Đề cương** dùng thẻ hiện có hoặc ghi chú theo mẫu `thuật ngữ — nghĩa` và `# Tên mục`. Lưu thành bộ mới trước khi thi để giữ tiến độ. Các chế độ này hoạt động ngoại tuyến.
+
 ## Ôn và quản lý thẻ
 
 - Trong **Ôn hôm nay → Giới hạn mỗi ngày**, chọn số thẻ mới và lượt ôn chung cho thư viện (mặc định 20 và 200). Giới hạn đặt lại lúc nửa đêm theo giờ máy. **Ôn thêm 10 thẻ** cho phép học vượt giới hạn và vẫn cập nhật FSRS. Lật thẻ tự do và Test không chấm FSRS.
@@ -56,6 +62,7 @@ python tests/make-anki-fixtures.py path/to/fixture-directory
 python tests/anki-browser.py path/to/deck.apkg
 python tests/capture-browser.py
 python tests/study-browser.py
+python tests/practice-browser.py
 ```
 
 Bài kiểm thử trình duyệt cần Python Playwright và Chromium. Tạo dữ liệu kiểm thử với Python 3.14 trở lên; dùng cả `legacy-fixture.apkg` và `modern-fixture.apkg` để kiểm tra hai định dạng. Không đưa các gói Anki cá nhân vào repository.
