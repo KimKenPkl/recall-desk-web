@@ -693,17 +693,17 @@ function match(){
   const s=session;
   if(!s.pairs){
     const fronts=new Set(),backs=new Set();s.pairs=s.queue.filter(c=>{const a=c.front.toLowerCase(),b=c.back.toLowerCase();if(fronts.has(a)||backs.has(b))return false;fronts.add(a);backs.add(b);return true;}).slice(0,6);
-    s.right=E.shuffle(s.pairs);s.done=new Set();s.pick=null;s.moves=0;s.msg='';
+    s.right=E.shuffle(s.pairs);s.done=new Set();s.pick=null;s.moves=0;s.msg='';s.startedAt=Date.now();
   }
   if(s.pairs.length<2){main.append(node('p','Cần ít nhất hai cặp khác nhau để chơi.'));return;}
-  if(s.done.size===s.pairs.length){main.append(node('h2',`Ghép đủ ${s.done.size} cặp trong ${s.moves} lượt.`),button('Chơi lại',()=>go('match'),'primary'));return;}
+  if(s.done.size===s.pairs.length){const secs=Math.max(1,Math.round((Date.now()-(s.startedAt||Date.now()))/1000));let best='';try{const bk='recall-match-best-'+(current()?.id||'all');const prev=Number(localStorage.getItem(bk));if(!prev||secs<prev){localStorage.setItem(bk,String(secs));best=' Kỷ lục mới!';}else best=` Kỷ lục: ${prev}s`;}catch{}main.append(node('h2',`Ghép đủ ${s.done.size} cặp · ${secs}s · ${s.moves} lượt.${best}`),button('Chơi lại',()=>go('match'),'primary'));return;}
   const cols=node('div',undefined,'split');
   const choose=c=>{if(!s.pick){notify('Chọn một mặt trước ở cột trái.');return;}s.moves++;if(s.pick===c){s.done.add(c);s.msg='Ghép đúng.';}else{s.msg='Chưa khớp. Thử lại.';}s.pick=null;render();($('pair-'+s.pairs.findIndex(x=>!s.done.has(x)))??main).focus();};
   for(const [left,cards] of [[true,s.pairs],[false,s.right]]){
     const col=node('div',undefined,'options');
     for(const c of cards){const b=button(left?c.front:c.back,()=>{if(left){s.pick=c;render();($('pair-'+s.pairs.indexOf(c))??main).focus();}else choose(c);});if(left){b.id='pair-'+s.pairs.indexOf(c);b.setAttribute('aria-pressed',String(c===s.pick));}b.disabled=s.done.has(c);col.append(b);}cols.append(col);
   }
-  const message=node('p',`${s.done.size}/${s.pairs.length} cặp. ${s.msg}`);message.setAttribute('role','status');
+  const elapsed=s.startedAt?` · ${Math.max(0,Math.round((Date.now()-s.startedAt)/1000))}s`:'';const message=node('p',`${s.done.size}/${s.pairs.length} cặp${elapsed}. ${s.msg}`);message.setAttribute('role','status');
   main.append(node('p','Chọn mặt trước ở cột trái, rồi chọn nghĩa hoặc cụm tương ứng ở cột phải.'),message,cols);
 }
 function extractor(){

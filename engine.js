@@ -149,6 +149,7 @@
   }
   const toCSV=cards=>[['front','back','context','alts','source','image'],...cards.map(c=>[c.front,c.back,c.context,c.alts,c.source,c.image])]
     .map(row=>row.map(s=>`"${String(s).replaceAll('"','""')}"`).join(',')).join('\r\n');
+  const toTSV=cards=>cards.map(c=>[c.front,c.back].map(s=>String(s??'').replace(/[\t\r\n]+/g,' ').trim()).join('\t')).join('\n');
   function rate(c,grade,now=Date.now()){
     const memory=c.memory;
     const at=new Date(Math.max(now,memory?.last_review??0));
@@ -187,6 +188,6 @@
     }
     return cards;
   }
-  const api={remaining,active,tags,midnight,schedule,noteCards,key,card,deck,library,parse,parseNotes,toCSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
+  const api={remaining,active,tags,midnight,schedule,noteCards,key,card,deck,library,parse,parseNotes,toCSV,toTSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
   if(typeof module!=='undefined')module.exports=api;else root.Recall=api;
 })(globalThis);

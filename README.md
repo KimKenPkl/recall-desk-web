@@ -12,6 +12,8 @@ Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài k
 - **Duyệt thẻ** tìm toàn thư viện. **Danh sách** chỉ tìm trong bộ đang mở. Dùng `tag:ielts`, `is:due`, `is:new`, `is:buried`, `is:suspended`, `is:starred`, `rated:7:1` (Quên trong 7 ngày qua), `-tag:leech`. Các điều kiện cách nhau bằng khoảng trắng phải cùng thỏa. Tìm và thay áp dụng cho hai mặt thẻ đơn, giữ lịch. Lịch sử lưu tối đa 20.000 lượt; thời gian và `rated:` theo thẻ tính từ bản v20.
 - **Danh sách → Xuất .apkg** giữ nhãn, media Anki trên máy, mẫu hai chiều và Cloze. Nhóm thiếu thẻ được xuất thành thẻ đơn để tránh tạo lại thẻ đã xóa. Khi nhập vào Anki, chọn giữ lịch ôn để nhận hạn ôn, số lượt học, độ ổn định và độ khó FSRS. Bật FSRS trong Anki nếu muốn tiếp tục dùng thuật toán này. Lịch sử từng lượt và cài đặt riêng cần sao lưu JSON. Dùng sql.js 1.13.0, fflate 0.8.4 và cơ sở dữ liệu mẫu rỗng tạo bằng genanki 0.13.1.
 
+Trong **Danh sách** của một bộ: **Xuất TSV** tạo tệp 2 cột Mặt trước–Mặt sau để nhập vào Quizlet; **In bộ thẻ** in toàn bộ bộ thẻ dạng bảng. Mode **Ghép cặp** có đồng hồ đếm giây và lưu kỷ lục thời gian của bộ trên trình duyệt này. Ứng dụng cài được như PWA (manifest + icon) từ URL hiện tại, không đổi dữ liệu đã học.
+
 ## Đồng bộ WebDAV
 
 Trên máy đầu tiên, mở **Đồng bộ**, nhập URL HTTPS riêng đến một tệp `.json` mới cùng tài khoản và mật khẩu ứng dụng rồi tạo tệp. Trên máy thứ hai, dùng cùng URL và chọn **Nhận bản máy chủ**. Bấm **Đồng bộ ngay** trước và sau khi học. Mật khẩu không được ghi vào thư viện.

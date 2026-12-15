@@ -25,6 +25,19 @@ function studySettings(deck){
   panel.append(form);main.append(panel);
 }
 
+function printDeck(d){
+  document.querySelector('#print-sheet')?.remove();
+  const sheet=node('section',undefined,'print-sheet');sheet.id='print-sheet';
+  sheet.append(node('h1',d.title),node('p',`${d.cards.length} thẻ · Recall Desk`));
+  const table=node('table');const head=node('tr');head.append(node('th','#'),node('th','Mặt trước'),node('th','Mặt sau'));table.append(head);
+  d.cards.forEach((c,i)=>{const tr=node('tr');tr.append(node('td',String(i+1)),node('td',c.front),node('td',c.back));table.append(tr);});
+  sheet.append(table);document.body.append(sheet);document.body.classList.add('printing-deck');
+  const cleanup=()=>{sheet.remove();document.body.classList.remove('printing-deck');};
+  window.addEventListener('afterprint',cleanup,{once:true});
+  window.print();
+  setTimeout(cleanup,1000);
+}
+
 function cardAction(key){
   const s=session,c=s.queue[s.i];
   if(key==='e')return openEditor(owner(c),c);
@@ -105,7 +118,7 @@ function searchCards(rows,query){
 function browse(deck){
   if(deck)main.append(row(button('Thêm thẻ',()=>openEditor(deck,{}),'primary'),button('Tạo từ đoạn đọc',()=>go('extract')),
     button('Xuất CSV',()=>download(filename(deck.title)+'.csv','\uFEFF'+E.toCSV(deck.cards),'text/csv;charset=utf-8')),
-    button('Xuất .apkg',e=>exportPackage(deck,e.currentTarget)),
+    button('Xuất TSV',()=>download(filename(deck.title)+'.tsv',E.toTSV(deck.cards),'text/tab-separated-values;charset=utf-8')),button('Xuất .apkg',e=>exportPackage(deck,e.currentTarget)),button('In bộ thẻ',()=>printDeck(deck)),
     button('Chia sẻ tệp bộ thẻ',()=>download(filename(deck.title)+'.json',JSON.stringify({kind:'recall-deck',deck:E.publicDeck(deck)},null,2)))));
   else main.append(node('h1','Duyệt thẻ'));
   const rows=(deck?[deck]:db.decks).flatMap(d=>d.cards.map(c=>({d,c})));

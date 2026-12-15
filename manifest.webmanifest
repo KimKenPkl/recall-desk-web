@@ -1,0 +1,16 @@
+{
+  "name": "Recall Desk — Sổ tay IELTS",
+  "short_name": "Recall Desk",
+  "description": "Sổ tay IELTS: tạo flashcard, ôn theo lịch FSRS, luyện điền cụm từ và nghe chép.",
+  "lang": "vi",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#10112b",
+  "theme_color": "#10112b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "muc.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
