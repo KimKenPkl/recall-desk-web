@@ -27,6 +27,9 @@ function mountPomodoro(){
     status.textContent='';save();update();
   });
   form.append(fields,row(start,reset),status);host.append(summary,form);
+  host.addEventListener('toggle',()=>{
+    if(host.open&&summary.getBoundingClientRect().top<0)summary.scrollIntoView({block:'start'});
+  });
   function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
   function remaining(){return state.until?Math.max(0,state.until-Date.now()):state.paused??state[state.phase]*60000;}
   function tick(){
