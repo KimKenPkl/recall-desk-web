@@ -198,7 +198,13 @@ search.sheet button,.study-settings button{min-height:48px}
 .flash-extra{border:1px solid var(--line);border-radius:.7rem;padding:.6rem .8rem;margin-block:.7rem}
 .flash-extra .card-tools{justify-content:start}
 #pomodoro{position:relative}
-.study-toolbar:not([hidden]){display:flex;align-items:start;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.45rem;margin-block:.65rem;background:var(--surface);border:1px solid var(--line);border-radius:.85rem}
+.study-workspace{min-width:0}
+@media(min-width:1100px){
+  .shell.shell,.bar.bar{max-width:1760px}
+  .study-workspace>main,.study-workspace>.study-toolbar{max-width:1220px}
+  .study-workspace>main{padding:clamp(22px,2.6vw,38px)}
+}
+.study-toolbar{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:start;justify-content:space-between;gap:.5rem;flex-wrap:wrap;max-width:980px;margin-inline:auto;padding:.5rem clamp(12px,3vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
 #pomodoro summary,#focus-study{display:flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper);font-size:.875rem;font-variant-numeric:tabular-nums}
 #pomodoro summary::-webkit-details-marker{display:none}
 #pomodoro summary::before{content:"◷";font-size:1.15rem;margin-inline-end:.4rem;color:var(--accent)}
@@ -210,7 +216,8 @@ search.sheet button,.study-settings button{min-height:48px}
 .pomodoro-fields:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .study-focused body>header,.study-focused #library,.study-focused main>.study-chrome,.study-focused main>.flash-extra,.study-focused main>.flash-quick,.study-focused .deck-position .key-hint{display:none}
 .study-focused .shell{display:block;min-height:100dvh}
-.study-focused main{width:min(100%,55rem);margin-inline:auto;padding:clamp(.75rem,3vw,2rem)}
+.study-focused .study-workspace{max-width:55rem;margin-inline:auto}
+.study-focused .study-workspace>main{padding:clamp(.75rem,3vw,2rem)}
 .study-focused .study-card.study-card{min-height:clamp(13rem,50dvh,33rem)}
 @media(max-width:690px){.flash-settings{grid-template-columns:minmax(0,1fr)}}
 .swipe-card{touch-action:pan-y pinch-zoom;transform:translate(var(--drag-x,0px),var(--drag-y,0px)) rotate(var(--drag-angle,0deg))}

@@ -382,7 +382,6 @@ function speech(str){
   const u=new SpeechSynthesisUtterance(str);u.lang='en-GB';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc khả dụng trên thiết bị này.');};speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function render(){
-  if(mode!=='cards'&&document.documentElement.classList.contains('study-focused'))leaveStudyFocus();
   clearInterval(practiceTimer);
   stopAnki?.();stopAnki=null;
   mediaRender++;
@@ -608,8 +607,6 @@ function flash(d){
   }
   if(mode==='cards'){
     for(const child of main.children)child.classList.add('study-chrome');
-    studyToolbar.hidden=false;
-    main.append(studyToolbar);
   }
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
@@ -659,7 +656,6 @@ function flash(d){
     controls.classList.add('card-controls');main.append(controls);
     const quick=row(pronunciation);
     if(bilingual)quick.append(button('Luyện đặt câu',()=>{
-      if(document.documentElement.classList.contains('study-focused'))leaveStudyFocus();
       sentenceExercise(c);
     }));
     quick.classList.add('flash-quick');main.append(quick);
@@ -1066,7 +1062,7 @@ for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
 }
 translateShell();
 const refreshPomodoroLanguage=mountPomodoro();
-const studyToolbar=$('study-toolbar'),focusStudy=$('focus-study');
+const focusStudy=$('focus-study');
 const studyRoot=document.documentElement;
 let nativeStudyFocus=false;
 function setStudyFocus(active){
@@ -1091,7 +1087,7 @@ focusStudy.onclick=async()=>{
       else nativeStudyFocus=true;
     }catch{}
   }
-  if(studyRoot.classList.contains('study-focused'))$('flip')?.focus({preventScroll:true});
+  if(studyRoot.classList.contains('study-focused'))($('flip')??main).focus({preventScroll:true});
 };
 document.addEventListener('fullscreenchange',()=>{
   if(nativeStudyFocus&&!document.fullscreenElement){nativeStudyFocus=false;setStudyFocus(false);}

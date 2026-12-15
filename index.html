@@ -20,7 +20,7 @@
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="stylesheet" href="style.css?v=36">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=23"></script>
   <script defer src="vocab.js?v=5"></script>
@@ -40,7 +40,7 @@
   <script defer src="language.js?v=34"></script>
   <script defer src="vocab-tools.js?v=30"></script>
   <script defer src="pomodoro.js?v=33"></script>
-  <script defer src="app.js?v=35"></script>
+  <script defer src="app.js?v=36"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
@@ -64,12 +64,13 @@
       <div class="side-title"><h2>Bộ thẻ</h2><button id="new" class="primary">+ Tạo bộ</button></div>
       <nav id="decks" aria-label="Danh sách bộ thẻ"></nav>
     </aside>
-    <main id="main" tabindex="-1">
-      <div id="study-toolbar" class="study-toolbar" hidden>
+    <div class="study-workspace">
+      <div id="study-toolbar" class="study-toolbar">
         <details id="pomodoro"></details>
         <button id="focus-study" type="button" aria-pressed="false">Toàn màn hình</button>
       </div>
-    </main>
+      <main id="main" tabindex="-1"></main>
+    </div>
   </div>
   <div id="notice" role="status" aria-live="polite"></div>
   <dialog id="delete-dialog" aria-labelledby="delete-title">
