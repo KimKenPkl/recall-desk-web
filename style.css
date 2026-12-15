@@ -292,7 +292,8 @@ html[data-android] .android-download{display:none}
 .card-face-content[aria-hidden=true]{visibility:hidden}
 .card-controls .primary:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px var(--ink)}
 .study-card .face-tag{padding:.35rem .7rem;border:1px solid var(--ink);border-radius:999px;background:var(--bright);color:var(--ink)}
-.study-card :is(.face-ipa,.face-flip),.flash-stage .swipe-hint{font-size:var(--type-support);line-height:1.4}
+.study-card .face-ipa{font-size:1.125rem;line-height:1.4}
+.study-card .face-flip,.flash-stage .swipe-hint{font-size:var(--type-support);line-height:1.4}
 .flash-stage>.muted{margin-block:12px 0}
 .deck-position{display:grid;gap:7px;margin-block:14px 0}
 .deck-position progress{width:100%;accent-color:var(--accent)}
