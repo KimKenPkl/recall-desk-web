@@ -628,6 +628,7 @@ function flash(d){
       button('Đã thuộc →',()=>rememberFlash(c,true),'primary'));
     actions.classList.add('recall-swipe-actions');
     stage.append(actions,node('small','Vuốt trái nếu chưa thuộc, vuốt phải nếu đã thuộc.','muted'));
+    if(bilingual)stage.append(row(button('Luyện đặt câu',()=>sentenceExercise(c))));
   }
   appendAnkiMedia(stage,c.media?.filter(a=>a.side===(back?'back':'front')));
   const passage=cambridgePassages.get(c.id)??c.passage;
@@ -811,12 +812,14 @@ function extractor(){
   main.append(node('h1','Lấy cụm từ trong đoạn đọc'));
   box.append(node('p','Dán đoạn đọc, bôi đen cụm cần nhớ rồi tạo thẻ. Câu chứa cụm đó được giữ làm ví dụ.'));
   const passage=field(box,'Đoạn đọc','',true);passage.rows=10;passage.maxLength=50000;
+  imageReader(box,passage);
   const source=field(box,'URL nguồn (không bắt buộc)','');source.type='url';
   box.append(row(button('Tạo thẻ từ cụm đã chọn',()=>{
     const {value,selectionStart:start,selectionEnd:end}=passage;
     const draft=E.extract(value,start,end);
     if(!draft){notify('Bôi đen một cụm ngắn trong đoạn đọc trước.');passage.focus();return;}
-    openEditor(d,{...draft,source:source.value});
+    const suggestions=meaningSuggestions(draft);
+    openEditor(d,{...draft,front:suggestions.length===1?suggestions[0].front:'',suggestions,source:source.value});
   },'primary'),button('Quay lại',()=>go('list'))));
   main.append(box);
 }
@@ -856,6 +859,10 @@ function editor(){
     note=noteEditor(f,d,c);
     fields={};for(const [k,label] of Object.entries({front:'Mặt trước',back:'Mặt sau',context:'Câu ví dụ / ghi chú',alts:'Đáp án tương đương (ngăn bằng |)',source:'URL nguồn (https://...)',image:'URL ảnh (https://...)'}))fields[k]=field(f,label,c[k],['front','back','context'].includes(k),['front','back'].includes(k));
     note.setup(fields);fields.source.type=fields.image.type='url';
+    if(c.suggestions?.length){
+      f.append(node('small','Gợi ý từ kho Recall Desk. Chọn nghĩa phù hợp với câu gốc.'));
+      for(const item of c.suggestions)f.append(button(item.front,()=>{fields.front.value=item.front;fields.front.focus();}));
+    }
     const meaning=node('p',undefined,'muted');meaning.setAttribute('role','status');
     f.append(row(button('Tra từ trong kho',()=>{
       const query=fields.back.value.trim().toLowerCase();

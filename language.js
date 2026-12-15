@@ -151,7 +151,30 @@ Thẻ mới|New cards
 Lưu giới hạn|Save limits
 Ôn thêm 10 thẻ|Study 10 more cards
 Tìm nội dung|Search card content
-Đánh dấu mức độ nhớ|Mark recall`.split('\n').map(line=>line.split('|')));
+Đánh dấu mức độ nhớ|Mark recall
+Ảnh đoạn đọc tiếng Anh|Image of an English passage
+Quét ảnh lấy chữ|Scan image
+Chọn ảnh JPG, PNG hoặc WebP tối đa 12 MB.|Choose a JPG, PNG or WebP image up to 12 MB.
+Đang tải bộ nhận dạng tiếng Anh…|Loading English text recognition…
+Đang nhận dạng chữ…|Recognizing text…
+Không tìm thấy chữ. Thử ảnh sáng và rõ hơn.|No text found. Try a brighter, clearer image.
+Đã đọc ảnh. Kiểm tra văn bản rồi bôi đen cụm muốn lưu.|Image scanned. Review the text and highlight a phrase to save.
+Không đọc được ảnh. Trên web, lần quét đầu cần mạng để tải bộ nhận dạng.|Unable to read the image. The first scan on the web needs an internet connection.
+Luyện đặt câu|Practice writing a sentence
+Câu tiếng Anh của bạn|Your English sentence
+Gợi ý và câu mẫu|Hints and example
+Nghe câu mẫu|Listen to the example
+Quay lại thẻ|Back to flashcard
+Kiểm tra câu|Check sentence
+Gợi ý từ kho Recall Desk. Chọn nghĩa phù hợp với câu gốc.|Suggestions from the Recall Desk library. Choose the meaning that fits the original sentence.
+Kiểm tra cụm từ có xuất hiện trong câu. Đây không phải công cụ chấm ngữ pháp.|Checks whether the phrase appears in your sentence. It does not grade grammar.
+Đã có cụm từ trong một câu dài hơn. Hãy đối chiếu cách dùng với câu mẫu.|You included the phrase in a longer sentence. Compare your usage with the example.
+Hãy viết một câu đầy đủ và dùng đúng cụm từ trên thẻ.|Write a full sentence that includes the phrase on the card.
+Thẻ này chưa có câu mẫu. Hãy thử một tình huống thực tế.|There is no example for this card yet. Try a real-life situation.
+Lấy cụm từ trong đoạn đọc|Save phrases from a passage
+Tạo từ đoạn đọc|Create from a passage
+Đoạn đọc|Reading passage
+Tạo thẻ từ cụm đã chọn|Create card from selection`.split('\n').map(line=>line.split('|')));
 
 function ui(value){
   if(language!=='en'||typeof value!=='string')return value;

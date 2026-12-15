@@ -63,7 +63,7 @@ public final class MainActivity extends Activity {
                 if (path == null || !path.matches("/(?:vendor/)?[A-Za-z0-9_.-]+") || path.contains("..")) return missing();
                 Map<String,String> headers = new HashMap<>();
                 headers.put("X-Content-Type-Options", "nosniff");
-                headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: blob:; img-src 'self' https: data: blob:; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+                headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: blob: data:; img-src 'self' https: data: blob:; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
                 try {
                     String type = path.endsWith(".js") ? "application/javascript"
                         : path.endsWith(".wasm") ? "application/wasm"
@@ -78,6 +78,10 @@ public final class MainActivity extends Activity {
                 if (picker != null) picker.onReceiveValue(null);
                 picker = callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                String[] accepted = params.getAcceptTypes();
+                if (accepted.length > 0 && java.util.Arrays.stream(accepted).allMatch(type -> type.startsWith("image/"))) {
+                    intent.setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES, accepted);
+                }
                 try { startActivityForResult(intent, OPEN); }
                 catch (ActivityNotFoundException error) { picker = null; callback.onReceiveValue(null); }
                 return true;

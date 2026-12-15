@@ -16,6 +16,9 @@ Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài k
 
 ## Ôn và quản lý thẻ
 
+- **Danh sách → Tạo từ đoạn đọc:** dán văn bản hoặc quét ảnh tiếng Anh (JPG, PNG, WebP), rồi chọn cụm muốn lưu. App giữ câu gốc và gợi ý những nghĩa có trong kho Recall Desk; người học chọn hoặc sửa nghĩa. Ảnh được xử lý trên thiết bị. Web tải bộ nhận dạng ở lần quét đầu; APK đã đóng gói sẵn.
+- **Lật thẻ → Luyện đặt câu:** tự viết một câu tiếng Anh, kiểm tra cụm từ có xuất hiện và xem hoặc nghe câu mẫu khi thẻ có ví dụ. Bài luyện chưa chấm ngữ pháp hay phát âm.
+
 - Trong **Ôn hôm nay → Giới hạn mỗi ngày**, chọn số thẻ mới và lượt ôn chung cho thư viện (mặc định 20 và 200). Giới hạn đặt lại lúc nửa đêm theo giờ máy. **Ôn thêm 10 thẻ** cho phép học vượt giới hạn và vẫn cập nhật FSRS. Lật thẻ tự do và Test không chấm FSRS.
 - Khi ôn: Space lật, 1–4 chấm, E sửa, F đánh dấu sao, S treo, B ẩn đến mai, U hoặc Ctrl+Z hoàn tác trong phiên. Mỗi 8 lần quên, thẻ được treo và gắn `leech`. Vào **Duyệt thẻ**, tìm `tag:leech`, chọn thẻ rồi **Mở lại**.
 - **Danh sách → Thêm thẻ**: chọn một chiều, hai chiều hoặc Cloze. Ví dụ `{{c1::Water::Chất}} boils at {{c2::100}} °C.` sinh hai thẻ có lịch riêng. Chỉnh sửa ghi chú liên kết sẽ cập nhật các thẻ cùng nhóm.
