@@ -141,9 +141,11 @@ function runPractice(cards,pool,config){
     body.replaceChildren(box);actions.replaceChildren();
     box.append(node('legend',`${index+1}/${questions.length} · ${q.c.front}`));
     if(q.marked){
-      box.append(feedback(q));
+      const result=feedback(q);
+      result.tabIndex=-1;
+      box.append(result);
       actions.append(node('button',index+1===questions.length?'Xem kết quả':'Câu tiếp theo','primary'));
-      actions.firstChild.focus();return;
+      result.focus();return;
     }
     if(q.kind==='write'){
       const input=field(box,'Câu trả lời',q.value);
@@ -151,22 +153,37 @@ function runPractice(cards,pool,config){
     }else{
       if(q.proposal)box.append(node('p',`Cặp đề xuất: ${q.proposal}`));
       for(const value of q.proposal?['Đúng','Sai']:q.choices){
+        if(!exam){
+          box.append(button(value,()=>{
+            if(q.marked||finished||questions[index]!==q)return;
+            q.value=value;
+            form.requestSubmit();
+          },'pick'));
+          continue;
+        }
         const label=node('label',undefined,'pick'),input=node('input');
         input.type='radio';input.name='answer';input.checked=q.value===value;
         input.onchange=()=>q.value=value;label.append(input,node('span',value));box.append(label);
       }
     }
-    actions.append(node('button',exam?(index+1===questions.length?'Nộp bài':'Câu tiếp theo'):'Kiểm tra','primary'));
+    if(exam||q.kind==='write'){
+      actions.append(node('button',exam?(index+1===questions.length?'Nộp bài':'Câu tiếp theo'):'Kiểm tra','primary'));
+    }
     if(exam&&index)actions.append(button('Câu trước',()=>{index--;draw();}));
     actions.append(button('Dừng luyện',()=>{if(confirm('Rời lượt luyện này?'))go('cards');}));
-    box.querySelector('input')?.focus();
+    const target=box.querySelector('input')??box;
+    if(target===box)box.tabIndex=-1;
+    target.focus();
   }
   form.onsubmit=e=>{
     e.preventDefault();
     if(finished)return;
     if(minutes&&Date.now()>=deadline)return finish();
     const q=questions[index];
-    if(!exam&&!q.marked){save(q);persist();draw();return;}
+    if(!exam&&!q.marked){
+      if(q.kind!=='write'&&!q.value)return;
+      save(q);persist();draw();return;
+    }
     if(index+1===questions.length){
       const blank=questions.filter(x=>!x.value.trim()).length;
       if(exam&&blank&&!confirm(`Còn ${blank} câu trống. Nộp bài?`))return;

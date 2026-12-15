@@ -66,6 +66,27 @@ with sync_playwright() as pw:
           const cards=db.decks.find(d=>d.title==='Ghi chú của tôi').cards;
           return cards.every(c=>!c.seen&&!c.memory)&&cards.flatMap(c=>c.practice).length===3;
         }""")
+        if width == 375:
+            p.locator("#library-toggle").click()
+        p.locator("#decks").get_by_role("button", name="Ghi chú của tôi (2)").click()
+        for answer, result in (("night-time", "Đúng"), ("bird", "Chưa đúng")):
+            click("Lộ trình")
+            p.get_by_label("Lọc thêm").fill("night-time")
+            p.get_by_label("Cách luyện").select_option("choice")
+            click("Bắt đầu lộ trình")
+            expect(p.get_by_role("button", name="Kiểm tra", exact=True)).to_have_count(0)
+            click(answer)
+            expect(p.locator("fieldset strong")).to_have_text(result)
+            click("Xem kết quả")
+            click("Về bộ thẻ")
+        click("Thi thử")
+        p.get_by_label("Lọc thêm").fill("night-time")
+        p.get_by_label("Cách luyện").select_option("choice")
+        click("Bắt đầu thi")
+        p.get_by_role("radio", name="night-time", exact=True).check()
+        expect(p.locator("fieldset strong")).to_have_count(0)
+        click("Nộp bài")
+        expect(p.locator("main h2")).to_have_text("Kết quả: 1/1")
         assert not errors, errors
         print("PASS", width, "offline guide, path, grading, timed exam, correction and persistence")
         p.context.close()
