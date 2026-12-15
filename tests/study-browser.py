@@ -45,7 +45,7 @@ errors = []
 
 
 def open_app(width):
-    page = browser.new_page(viewport={"width": width, "height": 850})
+    page = browser.new_page(viewport={"width": width, "height": 850}, ignore_https_errors=bool(os.getenv("DAV_CHECK")))
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
     page.set_default_timeout(5000)
@@ -63,6 +63,9 @@ def sync(page):
         page.locator("#library-toggle").click()
     page.locator("#sync").click()
     page.get_by_label("URL tệp").fill(endpoint)
+    if os.getenv("DAV_CHECK"):
+        page.get_by_label("Tài khoản WebDAV").fill("tester")
+        page.get_by_label("Mật khẩu ứng dụng").fill(secret)
     page.get_by_text("Đồng bộ ngay", exact=True).click()
     return page.locator("main [role=status]")
 
@@ -114,6 +117,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     click("Xóa")
     p.locator("#undo").click()
     assert p.evaluate("featured().cards.length===771")
+    memory = p.evaluate("""() => {
+      const d=featured();
+      d.cards[1]=E.rate(d.cards[1],3);
+      for(const [i,part] of E.noteCards('pair','Forward','Reverse').entries())
+        d.cards.push(E.card({...part,template:'pair',noteId:'test-pair',group:String(i)}));
+      return d.cards[1].memory;
+    }""")
     with p.expect_download(timeout=15000) as dl:
         click("Xuất .apkg")
     path = Path(tmp) / "cards.apkg"
@@ -121,7 +131,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(path) as z:
         con = sqlite3.connect(":memory:")
         con.deserialize(z.read("collection.anki2"))
-        assert con.execute("select count(*) from cards").fetchone()[0] == 771
+        assert con.execute("select count(*) from cards").fetchone()[0] == 773
+        assert con.execute("select count(*) from notes").fetchone()[0] == 771
         assert con.execute("select flds from notes order by id limit 1").fetchone()[0].startswith("nocturnal\x1f")
         con.close()
     if os.getenv("ANKI_CHECK"):
@@ -130,9 +141,22 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         col = Collection(str(Path(tmp) / "test.anki2"))
         try:
             request = ImportAnkiPackageRequest(package_path=str(path))
-            request.options.SetInParent()
+            request.options.with_scheduling = True
             col.import_anki_package(request)
-            assert col.card_count() == 771
+            assert col.card_count() == 773
+            assert len(col.find_cards("is:suspended")) == 2
+            pair = [col.get_card(cid) for cid in col.find_cards('note:"Recall Desk Pair"')]
+            assert len(pair) == 2 and pair[0].nid == pair[1].nid
+            assert {c.question().split("</style>")[-1].strip() for c in pair} == {"Forward", "Reverse"}
+            cloze = [col.get_card(cid) for cid in col.find_cards('note:"Recall Desk Cloze"')]
+            assert len(cloze) == 2 and cloze[0].nid == cloze[1].nid
+            assert all("[...]" in c.question() for c in cloze)
+            card = col.get_card(col.find_cards("is:review")[0])
+            assert card.last_review_time == memory["last_review"] // 1000
+            assert card.reps == 1 and card.due-col.sched.today == memory["scheduled_days"]
+            assert abs(card.memory_state.stability-memory["stability"]) < .001
+            assert abs(card.memory_state.difficulty-memory["difficulty"]) < .001
+            assert len(col.find_cards("is:learn")) == 1
             print("PASS Anki import")
         finally:
             col.close()
@@ -161,8 +185,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     expect(p.locator("main h1")).to_have_text("Sửa thẻ")
     print("PASS offline APKG, limits, regrade after undo, suspension, bury, cloze, bulk, IndexedDB")
     a, b = open_app(1366), open_app(1366)
-    for page in (a, b):
-        page.route(endpoint, dav)
+    if os.getenv("DAV_CHECK"):
+        from local_dav import start
+        dav_server, endpoint, secret, remote_path = start(Path(tmp), url)
+    else:
+        for page in (a, b):
+            page.route(endpoint, dav)
     status = sync(a)
     a.get_by_text("Tạo tệp đồng bộ", exact=True).click()
     expect(status).to_contain_text("Đã gửi")
@@ -175,6 +203,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         page.keyboard.press("f" if page == a else "s")
     expect(sync(a)).to_contain_text("Đã gửi")
     expect(sync(b)).to_contain_text("Hai bản khác nhau")
+    if os.getenv("DAV_CHECK"):
+        remote["body"] = remote_path.read_text(encoding="utf8")
+        dav_server.stop()
     assert next(d for d in json.loads(remote["body"])["decks"] if d["title"] == "Cambridge IELTS 20")["cards"][0]["star"]
     assert not errors, errors
     print("PASS WebDAV create, receive, conditional update, conflict")

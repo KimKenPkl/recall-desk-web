@@ -53,7 +53,7 @@ with sync_playwright() as playwright:
         context.set_offline(True)
         for year in (21, 19, 18):
             deck = page.evaluate("(title)=>JSON.parse(localStorage['recall-desk-v1']).decks.find(d=>d.title===title)",f"Cambridge IELTS {year}")
-            assert len(deck["cards"]) >= (432 if year == 21 else 600)
+            assert len(deck["cards"]) == 624
             if width == 1366 and year == 19:
                 assert deck["cards"][0]["seen"] == 4
                 assert deck["cards"][0]["front"] == "Nghĩa đã sửa 1.1"

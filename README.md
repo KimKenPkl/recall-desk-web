@@ -10,7 +10,7 @@ Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài k
 - Khi ôn: Space lật, 1–4 chấm, E sửa, F đánh dấu sao, S treo, B ẩn đến mai, U hoặc Ctrl+Z hoàn tác trong phiên. Mỗi 8 lần quên, thẻ được treo và gắn `leech`. Vào **Duyệt thẻ**, tìm `tag:leech`, chọn thẻ rồi **Mở lại**.
 - **Danh sách → Thêm thẻ**: chọn một chiều, hai chiều hoặc Cloze. Ví dụ `{{c1::Water::Chất}} boils at {{c2::100}} °C.` sinh hai thẻ có lịch riêng. Chỉnh sửa ghi chú liên kết sẽ cập nhật các thẻ cùng nhóm.
 - **Duyệt thẻ** tìm toàn thư viện. **Danh sách** chỉ tìm trong bộ đang mở. Dùng `tag:ielts`, `is:due`, `is:new`, `is:buried`, `is:suspended`, `is:starred`, `rated:7:1` (Quên trong 7 ngày qua), `-tag:leech`. Các điều kiện cách nhau bằng khoảng trắng phải cùng thỏa. Tìm và thay áp dụng cho hai mặt thẻ đơn, giữ lịch. Lịch sử lưu tối đa 20.000 lượt; thời gian và `rated:` theo thẻ tính từ bản v20.
-- **Danh sách → Xuất .apkg** đóng gói từng thẻ thành một thẻ Anki cơ bản, giữ nhãn và media Anki có trên máy. Mẫu và lịch ôn riêng của Recall Desk cần sao lưu JSON. Dùng sql.js 1.13.0, fflate 0.8.4 và cơ sở dữ liệu mẫu rỗng tạo bằng genanki 0.13.1.
+- **Danh sách → Xuất .apkg** giữ nhãn, media Anki trên máy, mẫu hai chiều và Cloze. Nhóm thiếu thẻ được xuất thành thẻ đơn để tránh tạo lại thẻ đã xóa. Khi nhập vào Anki, chọn giữ lịch ôn để nhận hạn ôn, số lượt học, độ ổn định và độ khó FSRS. Bật FSRS trong Anki nếu muốn tiếp tục dùng thuật toán này. Lịch sử từng lượt và cài đặt riêng cần sao lưu JSON. Dùng sql.js 1.13.0, fflate 0.8.4 và cơ sở dữ liệu mẫu rỗng tạo bằng genanki 0.13.1.
 
 ## Đồng bộ WebDAV
 
@@ -25,6 +25,10 @@ Bộ mặc định có **769 thẻ từ vựng tuyển chọn trong 12 bài Read
 Đây không phải danh sách toàn bộ từ trong bài đọc và chưa bao gồm Listening, Writing hay Speaking. Dùng **Chuyển đến bài Reading** để học bài đang làm. Tải lại trang sẽ mở Cambridge IELTS 20 tại thẻ đã xem gần nhất của bộ này, nếu trình duyệt còn lưu dữ liệu.
 
 Đối chiếu phạm vi theo [IELTS 20 Academic của Cambridge](https://www.cambridge.org/us/cambridgeenglish/catalog/cambridge-english-exams-ielts/ielts-20-practice-test) và [danh mục các bài Reading](https://bandladder.com/cambridge-ielts/20).
+
+## Cambridge IELTS 21
+
+Bộ riêng gồm 624 từ và cụm từ tuyển chọn, 52 mục cho mỗi bài Reading, gồm cả cách diễn đạt tương đương để luyện đọc. Mặt đầu là tiếng Anh, lật để xem nghĩa tiếng Việt. Bản nâng cấp bổ sung 192 thẻ một lần, giữ tiến độ và các chỉnh sửa của người học.
 
 ## Cambridge IELTS 18–19
 

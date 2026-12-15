@@ -14,6 +14,50 @@ function loadVendor(name){
 }
 const escapeAnki=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('[sound:','&#91;sound:').replace(/[\x00-\x08\x0b-\x1f]/g,' ').replaceAll('\n','<br>');
+function ankiModels(base,did,mod){
+  const basic={...base,did,mod},t=base.tmpls[0];
+  const pair={...basic,id:'1876432111',name:'Recall Desk Pair',req:[[0,'all',[0]],[1,'all',[1]]],
+    tmpls:[t,{...t,name:'Reverse',ord:1,qfmt:'{{Back}}',afmt:'{{FrontSide}}<hr id=answer>{{Front}}'}]};
+  const cloze={...basic,id:'1876432112',name:'Recall Desk Cloze',type:1,
+    css:'.cloze {font-weight:bold;color:#4178df}',
+    tmpls:[{...t,name:'Cloze',qfmt:'{{cloze:Front}}',afmt:'{{cloze:Front}}<br>{{Back}}'}]};
+  return Object.fromEntries([basic,pair,cloze].map(m=>[m.id,m]));
+}
+function ankiNotes(cards){
+  const linked=new Map(),notes=[];
+  for(const c of cards){
+    if(!c.noteId||!['pair','cloze'].includes(c.template)){
+      notes.push([c]);continue;
+    }
+    if(!linked.has(c.noteId)){
+      const group=[];linked.set(c.noteId,group);notes.push(group);
+    }
+    linked.get(c.noteId).push(c);
+  }
+  // Incomplete groups must not regenerate deleted siblings in Anki.
+  return notes.flatMap(group=>{
+    if(group.length===1&&group[0].template!=='cloze')return [group];
+    group.sort((a,b)=>Number(a.group)-Number(b.group));
+    const c=group[0];
+    try{
+      const expected=E.noteCards(c.template,c.template==='cloze'?c.raw:c.front,c.back);
+      if(group.length===expected.length&&group.every((x,i)=>x.template===c.template&&x.raw===c.raw&&
+        expected.some((y,j)=>x.group===(y.group??String(j))&&x.front===y.front&&x.back===y.back)&&
+        (!i||x.group!==group[i-1].group)))return [{cards:group,template:c.template}];
+    }catch{}
+    return group.map(x=>[x]);
+  });
+}
+function ankiSchedule(c,position,now){
+  const m=c.memory,type=m?.state??(c.seen?2:0),learning=type===1||type===3;
+  const queue=c.suspended?-1:c.buried>now?-3:learning?1:type;
+  const due=!type?position:learning?Math.floor(c.due/1000):
+    Math.round((E.midnight(0,c.due)-E.midnight(0,now))/86400000);
+  const interval=type===2||type===3?Math.max(1,Math.round(m?.scheduled_days||c.interval||1)):0;
+  const left=learning?1001*Math.max(1,(type===1?2:1)-(m?.learning_steps||0)):0;
+  const data=m?JSON.stringify({s:m.stability,d:m.difficulty,lrt:Math.floor(m.last_review/1000)}):'{}';
+  return [type,queue,due,interval,type?2500:0,m?.reps??c.seen,m?.lapses??c.miss,left,data];
+}
 async function exportPackage(deck,trigger){
   if(!deck.cards.length)return notify('Bộ chưa có thẻ.');
   trigger.disabled=true;trigger.textContent='Đang tạo gói…';
@@ -29,12 +73,16 @@ async function exportPackage(deck,trigger){
     const decks=JSON.parse(sql.exec('SELECT decks FROM col')[0].values[0][0]);
     decks[did]={...decks[1876432109],id:did,name:deck.title.replaceAll('::',' - '),mod,desc:escapeAnki(deck.contributor||deck.topic||'')};
     delete decks[1876432109];
-    sql.run('UPDATE col SET decks=?,mod=?',[JSON.stringify(decks),now]);
+    const models=ankiModels(JSON.parse(sql.exec('SELECT models FROM col')[0].values[0][0])[1876432110],did,mod);
+    sql.run('UPDATE col SET decks=?,models=?,mod=?,crt=?',[JSON.stringify(decks),JSON.stringify(models),now,E.midnight(0,now)/1000]);
     const files={},media={},names=new Map();
     sql.run('BEGIN');
-    for(const [i,c] of deck.cards.entries()){
+    let position=0;
+    for(const [i,note] of ankiNotes(deck.cards).entries()){
+      const group=note.cards??note,c=group[0],pair=note.template==='pair',cloze=note.template==='cloze';
+      const mid=cloze?1876432112:pair?1876432111:1876432110;
       const flip=!c.template&&cambridgeOrder.has(deck.id);
-      const faces=[escapeAnki(c.front),escapeAnki(c.back)];
+      const faces=cloze?[escapeAnki(c.raw),'']:[escapeAnki(c.front),escapeAnki(c.back)];
       for(const a of c.media??[]){
         if(!names.has(a.key)){
           const blob=await RecallAnkiMedia.get(a.key);
@@ -49,17 +97,24 @@ async function exportPackage(deck,trigger){
       }
       if(flip)faces.reverse();
       for(const detail of [c.ipa,c.context,c.alts,c.passage,c.source,c.image])if(detail)faces[1]+=`<br>${escapeAnki(detail)}`;
-      const guid=(await digest(JSON.stringify([deck.id,c.id]))).slice(0,20);
-      const checksum=parseInt((await digest(flip?c.back:c.front,'SHA-1')).slice(0,8),16);
+      const guid=(await digest(JSON.stringify([deck.id,cloze||pair?`note:${c.noteId}`:c.id]))).slice(0,20);
+      const sort=cloze?c.raw:flip?c.back:c.front;
+      const checksum=parseInt((await digest(sort,'SHA-1')).slice(0,8),16);
       const nid=now+i*2;
-      sql.run('INSERT INTO notes VALUES(?,?,1876432110,?,-1,?,?,?,?,0,?)',
-        [nid,guid,mod,` ${(c.tags??[]).map(escapeAnki).join(' ')} `,faces.join('\x1f'),flip?c.back:c.front,checksum,'']);
-      sql.run('INSERT INTO cards VALUES(?,?,?,0,?,-1,0,0,?,0,0,0,0,0,0,0,0,?)',[nid+1,nid,did,mod,i+1,'']);
+      const tags=[...new Set(group.flatMap(x=>x.tags??[]))];
+      sql.run('INSERT INTO notes VALUES(?,?,?,?,-1,?,?,?,?,0,?)',
+        [nid,guid,mid,mod,` ${tags.map(escapeAnki).join(' ')} `,faces.join('\x1f'),sort,checksum,'']);
+      for(const card of group){
+        const ord=cloze?Number(card.group)-1:pair?Number(card.group):0;
+        const [type,queue,due,ivl,factor,reps,lapses,left,data]=ankiSchedule(card,++position,now);
+        sql.run('INSERT INTO cards VALUES(?,?,?,?,?,-1,?,?,?,?,?,?,?,?,0,0,0,?)',
+          [now+position,nid,did,ord,mod,type,queue,due,ivl,factor,reps,lapses,left,data]);
+      }
     }
     sql.run('COMMIT');
     files['collection.anki2']=sql.export();files.media=utf8.encode(JSON.stringify(media));
     download(filename(deck.title)+'.apkg',fflate.zipSync(files,{level:1}),'application/octet-stream');
-    notify(`Đã xuất ${deck.cards.length} thẻ dạng cơ bản, không kèm lịch ôn.`);
+    notify(`Đã xuất ${deck.cards.length} thẻ. Khi nhập vào Anki, chọn giữ lịch ôn.`);
   }catch(err){notify(`Không xuất được: ${err.message}`);}
   finally{sql?.close();trigger.disabled=false;trigger.textContent='Xuất .apkg';}
 }
