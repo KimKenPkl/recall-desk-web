@@ -621,7 +621,9 @@ function flash(d){
   const stage=node('section',undefined,'flash-stage');
   stage.setAttribute('aria-label',ui('Thẻ đang học'));stage.append(b);
   if(mode==='cards'){
-    bindFlashSwipe(b,known=>rememberFlash(c,known));
+    bindFlashSwipe(b,known=>{
+      if(b.isConnected)rememberFlash(c,known);
+    });
     const last=c.practice?.at(-1);
     if(last!==undefined)stage.append(node('small',last?'Đã thuộc':'Chưa thuộc','muted'));
     const actions=row(button('← Chưa thuộc',()=>rememberFlash(c,false)),
@@ -677,18 +679,64 @@ function rememberFlash(card,known){
 }
 function bindFlashSwipe(card,markRecall){
   card.classList.add('swipe-card');
+  const badge=node('span',undefined,'swipe-badge');
+  badge.setAttribute('aria-hidden','true');card.append(badge);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let start;
+  let leaving=false;
+  let ignoreClick=false;
+  card.addEventListener('click',event=>{
+    if(!ignoreClick&&!leaving)return;
+    ignoreClick=false;event.preventDefault();event.stopImmediatePropagation();
+  },true);
+  function reset(){
+    start=null;
+    delete card.dataset.swipe;
+    delete card.dataset.dragging;
+    card.style.removeProperty('--drag-x');
+    card.style.removeProperty('--drag-y');
+    card.style.removeProperty('--drag-angle');
+  }
   card.addEventListener('pointerdown',event=>{
-    if(event.isPrimary&&event.pointerType!=='mouse')start={id:event.pointerId,x:event.clientX,y:event.clientY};
+    if(leaving||!event.isPrimary||event.pointerType==='mouse')return;
+    // Focusing the button during a touch can scroll it into view mid-gesture.
+    event.preventDefault();
+    ignoreClick=false;
+    start={id:event.pointerId,x:event.pageX,y:event.pageY,dragged:false};
+    card.setPointerCapture(event.pointerId);
   });
-  card.addEventListener('pointercancel',()=>{start=null;});
+  card.addEventListener('pointermove',event=>{
+    if(start?.id!==event.pointerId)return;
+    const dx=event.pageX-start.x,dy=event.pageY-start.y;
+    if(!start.dragged&&(Math.abs(dx)<10||Math.abs(dx)<1.2*Math.abs(dy)))return;
+    start.dragged=true;
+    card.dataset.dragging='';
+    card.dataset.swipe=dx>=0?'known':'learning';
+    badge.textContent=ui(dx>=0?'Đã thuộc':'Chưa thuộc');
+    if(!reduced.matches){
+      card.style.setProperty('--drag-x',`${dx}px`);
+      card.style.setProperty('--drag-y',`${Math.max(-32,Math.min(32,dy/3))}px`);
+      card.style.setProperty('--drag-angle',`${Math.max(-15,Math.min(15,dx/9))}deg`);
+    }
+  });
+  card.addEventListener('pointercancel',reset);
+  card.addEventListener('lostpointercapture',()=>{if(start)reset();});
   card.addEventListener('pointerup',event=>{
     if(start?.id!==event.pointerId)return;
-    const dx=event.clientX-start.x,dy=event.clientY-start.y;
+    const dx=event.pageX-start.x,dy=event.pageY-start.y;
+    const minimum=Math.max(56,Math.min(96,card.clientWidth*.22));
+    ignoreClick=start.dragged;
     start=null;
-    if(Math.abs(dx)<56||Math.abs(dx)<1.5*Math.abs(dy))return;
-    card.addEventListener('click',click=>{click.preventDefault();click.stopImmediatePropagation();},{capture:true,once:true});
-    markRecall(dx>0);
+    if(Math.abs(dx)<minimum||Math.abs(dx)<1.5*Math.abs(dy)){reset();return;}
+    leaving=true;
+    if(reduced.matches||typeof card.animate!=='function'){markRecall(dx>0);return;}
+    card.dataset.swipe=dx>0?'known':'learning';
+    badge.textContent=ui(dx>0?'Đã thuộc':'Chưa thuộc');
+    delete card.dataset.dragging;
+    const from=getComputedStyle(card).transform;
+    const sign=Math.sign(dx);
+    card.animate([{transform:from},{transform:`translateX(${sign*(innerWidth+card.clientWidth)}px) rotate(${sign*24}deg)`,opacity:0}],
+      {duration:180,easing:'ease-in',fill:'forwards'}).finished.then(()=>markRecall(dx>0),()=>{});
   });
 }
 function mark(c,i){

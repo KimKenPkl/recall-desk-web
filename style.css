@@ -192,7 +192,12 @@ search.sheet button,.study-settings button{min-height:48px}
 .passage-jump label{font-size:1.0625rem;font-weight:750;line-height:1.35}
 .passage-jump select{min-width:0;max-width:100%;min-height:48px;padding:.6rem .8rem;border-radius:.7rem;font-size:1.125rem;font-weight:700;line-height:1.35}
 .flash-direction{max-width:23rem}
-.swipe-card{touch-action:pan-y pinch-zoom}
+.swipe-card{touch-action:pan-y pinch-zoom;transform:translate(var(--drag-x,0px),var(--drag-y,0px)) rotate(var(--drag-angle,0deg))}
+html:has(.swipe-card[data-swipe]){overflow-x:clip}
+.swipe-badge{display:none;position:absolute;inset-block-start:1rem;z-index:1;padding:.3rem .7rem;border:2px solid currentColor;border-radius:.65rem;font-weight:800;background:var(--paper)}
+.swipe-card[data-swipe=known] .swipe-badge{display:block;inset-inline-start:1rem;color:var(--accent)}
+.swipe-card[data-swipe=learning] .swipe-badge{display:block;inset-inline-end:1rem;color:var(--red)}
+@media(prefers-reduced-motion:no-preference){.swipe-card:not([data-dragging]){transition:transform 160ms ease-out}}
 .recall-swipe-actions{justify-content:center;margin-block:.85rem .4rem}
 .recall-swipe-actions button{min-height:48px}
 #ui-language{min-width:48px}
@@ -239,10 +244,9 @@ html[data-android] .android-download{display:none}
  box-shadow:0 8px 0 -3px #ffe185,0 10px 0 -3px var(--ink)}
 .study-card.study-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#b7bcda24 1px,transparent 1.4px) 0 0/19px 19px;mask-image:linear-gradient(120deg,#000,transparent 36%,transparent 60%,#000)}
 .study-card.study-card:hover,.study-card.study-card[data-face=answer]{border-color:var(--accent)}
-.card-faces{display:grid;width:100%;transform-style:preserve-3d;transform:perspective(1000px) rotateY(0deg)}
-.study-card[data-face=answer] .card-faces{transform:perspective(1000px) rotateY(180deg)}
-.card-face-content{display:grid;grid-area:1/1;justify-items:center;align-content:center;gap:12px;width:100%;backface-visibility:hidden}
-.card-face-content[data-side=answer]{transform:rotateY(180deg)}
+.card-faces{display:grid;width:100%}
+.card-face-content{display:grid;grid-area:1/1;justify-items:center;align-content:center;gap:12px;width:100%}
+.card-face-content[aria-hidden=true]{visibility:hidden}
 .card-controls .primary:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px var(--ink)}
 .study-card .face-tag{padding:.35rem .7rem;border:1px solid var(--ink);border-radius:999px;background:var(--bright);color:var(--ink)}
 .study-card .face-ipa{font-size:1.05rem}
@@ -252,12 +256,11 @@ html[data-android] .android-download{display:none}
 .deck-position progress{width:100%;accent-color:var(--accent)}
 .key-hint{font-size:.74rem}
 @media(prefers-reduced-motion:no-preference){
-  .study-card[data-motion=turn] .card-faces{animation:recall-turn 360ms cubic-bezier(.2,.75,.25,1) both;--start-turn:180deg;--end-turn:0deg}
-  .study-card[data-motion=turn][data-face=answer] .card-faces{--start-turn:0deg;--end-turn:180deg}
+  .study-card[data-motion=turn] .card-faces{animation:recall-fade 150ms ease-out}
   .study-card[data-motion=next] .card-faces{animation:recall-arrive 220ms ease-out both;--start-x:16px}
   .study-card[data-motion=prev] .card-faces{animation:recall-arrive 220ms ease-out both;--start-x:-16px}
 }
-@keyframes recall-turn{from{transform:perspective(1000px) rotateY(var(--start-turn))}to{transform:perspective(1000px) rotateY(var(--end-turn))}}
+@keyframes recall-fade{from{opacity:.35}to{opacity:1}}
 @keyframes recall-arrive{from{opacity:.5;translate:var(--start-x)}to{opacity:1;translate:0}}
 @media(max-width:520px){
   .deck-heading{align-items:start}
