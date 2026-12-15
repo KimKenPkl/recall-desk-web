@@ -15,16 +15,16 @@
     } catch {}
   </script>
   <meta name="description" content="Sổ tay IELTS: tạo flashcard, ôn theo lịch, luyện viết cụm từ và kiểm tra.">
+  <link rel="canonical" href="https://kimkenpkl.github.io/recall-desk-web/">
   <title>Recall Desk — Sổ tay IELTS</title>
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=29">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=23"></script>
   <script defer src="vocab.js?v=5"></script>
   <script defer src="nawl.js?v=1"></script>
-  <script defer src="vendor/read-excel-file-5.8.8.js"></script>
   <script defer src="cambridge-ielts-20.js?v=2"></script>
   <script defer src="cambridge-ielts-21.js?v=2"></script>
   <script defer src="cambridge-ielts-19-extra.js?v=1"></script>
@@ -37,7 +37,8 @@
   <script defer src="study.js?v=27"></script>
   <script defer src="practice.js?v=23"></script>
   <script defer src="transfer.js?v=21"></script>
-  <script defer src="app.js?v=27"></script>
+  <script defer src="language.js?v=29"></script>
+  <script defer src="app.js?v=29"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
@@ -52,7 +53,7 @@
       </svg>
       <select id="theme"><option value="system">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
     </label>
-    <div class="actions"><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div>
+    <div class="actions"><button id="ui-language" type="button">EN/VI</button><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div>
   </div></header>
   <div class="shell">
     <aside id="library" aria-label="Thư viện">

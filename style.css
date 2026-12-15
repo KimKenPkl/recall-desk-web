@@ -192,6 +192,10 @@ search.sheet button,.study-settings button{min-height:48px}
 .passage-jump label{font-size:1.0625rem;font-weight:750;line-height:1.35}
 .passage-jump select{min-width:0;max-width:100%;min-height:48px;padding:.6rem .8rem;border-radius:.7rem;font-size:1.125rem;font-weight:700;line-height:1.35}
 .flash-direction{max-width:23rem}
+.swipe-card{touch-action:pan-y pinch-zoom}
+.recall-swipe-actions{justify-content:center;margin-block:.85rem .4rem}
+.recall-swipe-actions button{min-height:48px}
+#ui-language{min-width:48px}
 .modes button{font-size:.9375rem}
 .deck-meta,.card-tools button,.card-controls button{font-size:.9375rem}
 .android-download{display:block;padding:.6rem .8rem;margin-block:0 1rem;border:1px solid var(--accent);border-radius:.85rem;background:var(--bright);color:var(--ink);font-weight:700;text-decoration:none}

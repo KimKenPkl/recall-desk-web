@@ -170,7 +170,7 @@ let clockCard,started;
 function clock(c){
   if(clockCard!==c){clockCard=c;started=performance.now();}
 }
-function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
+function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=uiTextTags.has(tag)?ui(value):value;if(className)n.className=className;return n;}
 function button(label,action,cls){const n=node('button',label,cls);n.type='button';n.addEventListener('click',action);return n;}
 function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
 function muc(mood,title,message,action){
@@ -181,7 +181,7 @@ function muc(mood,title,message,action){
   if(action)copy.append(action);
   panel.append(art,copy);return panel;
 }
-function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
+function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=ui(msg);noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
 function persist(){
   if(!db||warning)return false;
   try{return storeText(JSON.stringify(db));}
@@ -428,7 +428,7 @@ function render(){
     },'primary');
     main.append(muc('idle',at>0?'Học tiếp nhé?':'Vào học cùng Mực',message,start));
   }
-  const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label','Chế độ học');
+  const tabs=node('nav',undefined,'modes');tabs.setAttribute('aria-label',ui('Chế độ học'));
   for(const [i,k] of modeIcons.entries()){
     const b=button(modes[k],()=>go(k==='test'?'test-setup':k));
     const icon=node('span',undefined,'mode-icon');
@@ -589,8 +589,8 @@ function flash(d){
     const control=node('div',undefined,'passage-jump flash-direction');
     const label=node('label','Chiều học thẻ'),select=node('select');
     select.id='flash-direction';label.htmlFor=select.id;
-    select.add(new Option('EN → VI · Tiếng Anh trước','en'));
-    select.add(new Option('VI → EN · Tiếng Việt trước','vi'));
+    select.add(new Option(ui('EN → VI · Tiếng Anh trước'),'en'));
+    select.add(new Option(ui('VI → EN · Tiếng Việt trước'),'vi'));
     select.value=englishPrompt?'en':'vi';
     select.onchange=()=>{
       englishPrompt=select.value==='en';s.flip=false;
@@ -619,7 +619,16 @@ function flash(d){
   b.append(faces);
   if(c.image&&back){const img=node('img');img.src=c.image;img.alt='Hình minh họa cho thẻ';img.referrerPolicy='no-referrer';b.append(img);}
   const stage=node('section',undefined,'flash-stage');
-  stage.setAttribute('aria-label','Thẻ đang học');stage.append(b);
+  stage.setAttribute('aria-label',ui('Thẻ đang học'));stage.append(b);
+  if(mode==='cards'){
+    bindFlashSwipe(b,known=>rememberFlash(c,known));
+    const last=c.practice?.at(-1);
+    if(last!==undefined)stage.append(node('small',last?'Đã thuộc':'Chưa thuộc','muted'));
+    const actions=row(button('← Chưa thuộc',()=>rememberFlash(c,false)),
+      button('Đã thuộc →',()=>rememberFlash(c,true),'primary'));
+    actions.classList.add('recall-swipe-actions');
+    stage.append(actions,node('small','Vuốt trái nếu chưa thuộc, vuốt phải nếu đã thuộc.','muted'));
+  }
   appendAnkiMedia(stage,c.media?.filter(a=>a.side===(back?'back':'front')));
   const passage=cambridgePassages.get(c.id)??c.passage;
   if(passage)stage.append(node('small',passage,'muted'));
@@ -657,6 +666,30 @@ function flash(d){
   if((bilingual?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
+function rememberFlash(card,known){
+  snapshot('Đánh dấu mức độ nhớ',card);
+  recordPractice(card,known);
+  persist();
+  if(session.i+1<session.queue.length)move(1);
+  else{session.flip=false;render();$('flip').focus();}
+  notify(known?'Đã thuộc':'Chưa thuộc');
+}
+function bindFlashSwipe(card,markRecall){
+  card.classList.add('swipe-card');
+  let start;
+  card.addEventListener('pointerdown',event=>{
+    if(event.isPrimary&&event.pointerType!=='mouse')start={id:event.pointerId,x:event.clientX,y:event.clientY};
+  });
+  card.addEventListener('pointercancel',()=>{start=null;});
+  card.addEventListener('pointerup',event=>{
+    if(start?.id!==event.pointerId)return;
+    const dx=event.clientX-start.x,dy=event.clientY-start.y;
+    start=null;
+    if(Math.abs(dx)<56||Math.abs(dx)<1.5*Math.abs(dy))return;
+    card.addEventListener('click',click=>{click.preventDefault();click.stopImmediatePropagation();},{capture:true,once:true});
+    markRecall(dx>0);
+  });
+}
 function mark(c,i){
   snapshot('Chấm điểm',c);
   recordPractice(c,i>0);
@@ -855,6 +888,17 @@ function editor(){
     }catch(err){error.textContent=err.message;}
   });
 }
+let excelReader;
+function loadExcelReader(){
+  if(window.readXlsxFile)return Promise.resolve(window.readXlsxFile);
+  return excelReader??=new Promise((resolve,reject)=>{
+    const script=node('script');
+    script.src='./vendor/read-excel-file-5.8.8.js';
+    script.onload=()=>resolve(window.readXlsxFile);
+    script.onerror=()=>{script.remove();reject(Error('Không tải được trình đọc Excel.'));};
+    document.head.append(script);
+  }).catch(error=>{excelReader=null;throw error;});
+}
 function importer(){
   const d=current(), f=node('form',undefined,'import-panel flow');
   const hero=node('div',undefined,'import-hero');
@@ -907,7 +951,7 @@ function importer(){
     try{
       if(file.size>2_000_000)throw Error('Tệp tối đa 2 MB.');
       const xlsx=/\.xlsx$/i.test(file.name);
-      const raw=xlsx?(await window.readXlsxFile(file,{sheet:1})).map(items=>{
+       const raw=xlsx?(await (await loadExcelReader())(file,{sheet:1})).map(items=>{
         const r=items.slice();while(r.length&&r.at(-1)==null)r.pop();
         return r.map(s=>`"${String(s??'').replaceAll('"','""')}"`).join(',');
       }).filter(Boolean).join('\n'):await file.text();
@@ -929,6 +973,12 @@ function importer(){
 }
 $('search').addEventListener('input',()=>{mode='collection';selected=null;session=null;render();});
 $('home').addEventListener('click',()=>{$('search').value='';go('home',null);});
+$('ui-language').addEventListener('click',()=>{
+  language=language==='vi'?'en':'vi';
+  try{localStorage.setItem(languageKey,language);}catch{}
+  translateShell();
+  if(db)render();
+});
 $('collection').addEventListener('click',()=>{$('search').value='';go('collection',null);});
 $('new').addEventListener('click',()=>openEditor());
 $('library-toggle').addEventListener('click',()=>setLibrary($('library-toggle').getAttribute('aria-expanded')!=='true'));
@@ -936,8 +986,9 @@ $('references').addEventListener('click',()=>go('references',null));
 $('today').addEventListener('click',()=>go('today',null));
 $('stats').addEventListener('click',()=>go('stats',null));
 for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
-  const b=button(label,()=>go(id,null));b.id=id;$('references').before(b);
+  const b=button(label,()=>go(id,null));b.textContent=label;b.id=id;$('references').before(b);
 }
+translateShell();
 $('undo').addEventListener('click',undo);
 $('anki').hidden=!ankiEnabled;
 $('anki').addEventListener('click',()=>{$('search').value='';go('anki',null);});
