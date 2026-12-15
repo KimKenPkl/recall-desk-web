@@ -197,28 +197,32 @@ search.sheet button,.study-settings button{min-height:48px}
 .flash-extra summary,#pomodoro summary{cursor:pointer;font-weight:700}
 .flash-extra{border:1px solid var(--line);border-radius:.7rem;padding:.6rem .8rem;margin-block:.7rem}
 .flash-extra .card-tools{justify-content:start}
-#pomodoro{position:relative}
 .study-workspace{min-width:0}
 @media(min-width:1100px){
   .shell.shell,.bar.bar{max-width:1760px}
   .study-workspace>main,.study-workspace>.study-toolbar{max-width:1220px}
   .study-workspace>main{padding:clamp(22px,2.6vw,38px)}
 }
-.study-toolbar{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:start;justify-content:space-between;gap:.5rem;flex-wrap:wrap;max-width:980px;margin-inline:auto;padding:.5rem clamp(12px,3vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
+.study-toolbar{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;max-width:980px;margin-inline:auto;padding:.5rem clamp(12px,3vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
 #pomodoro summary,#focus-study{display:flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper);font-size:.875rem;font-variant-numeric:tabular-nums}
 #pomodoro summary::-webkit-details-marker{display:none}
+#pomodoro summary{min-height:48px;padding:.55rem .9rem;font-size:1rem}
 #pomodoro summary::before{content:"◷";font-size:1.15rem;margin-inline-end:.4rem;color:var(--accent)}
 #pomodoro[open] summary,#focus-study[aria-pressed=true]{background:var(--bright);border-color:var(--accent)}
-.pomodoro-form{position:absolute;z-index:4;inset-inline-start:0;inset-block-start:calc(100% + .35rem);width:min(19rem,calc(100vw - 3.5rem));padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:.9rem;box-shadow:0 6px 16px #0003}
+.pomodoro-form{position:absolute;z-index:4;inset-inline-start:.75rem;inset-block-start:calc(100% + .35rem);width:min(19rem,calc(100% - 1.5rem));padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:.9rem;box-shadow:0 6px 16px #0003}
 .pomodoro-form [role=timer]{color:var(--accent)}
 .pomodoro-form>div:first-child{justify-content:space-between}
 .pomodoro-form [role=timer]{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .pomodoro-fields:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .study-focused body>header,.study-focused #library,.study-focused main>.study-chrome,.study-focused main>.flash-extra,.study-focused main>.flash-quick,.study-focused .deck-position .key-hint{display:none}
 .study-focused .shell{display:block;min-height:100dvh}
-.study-focused .study-workspace{max-width:55rem;margin-inline:auto}
-.study-focused .study-workspace>main{padding:clamp(.75rem,3vw,2rem)}
-.study-focused .study-card.study-card{min-height:clamp(13rem,50dvh,33rem)}
+.focus-timeline,.study-focused main>.deck-position{display:none}
+.study-focused .study-workspace{max-width:90rem;margin-inline:auto;padding-inline:clamp(.75rem,3vw,2.5rem)}
+.study-focused .study-workspace>main{max-width:none;padding:clamp(.6rem,2dvh,1.25rem) 0 0}
+.study-focused .study-toolbar{max-width:none;padding-inline:0}
+.study-focused .study-card.study-card{min-height:clamp(13rem,calc(100dvh - 14rem),49rem);padding:clamp(1.25rem,5dvh,3rem) clamp(14px,3vw,36px)}
+.study-focused .study-card strong{font-size:clamp(2rem,1.3rem + 2.5vw,5rem);line-height:1.2}
+.study-focused .focus-timeline{display:block;flex-basis:100%;max-width:none;height:.65rem;accent-color:var(--accent)}
 @media(max-width:690px){.flash-settings{grid-template-columns:minmax(0,1fr)}}
 .swipe-card{touch-action:pan-y pinch-zoom;transform:translate(var(--drag-x,0px),var(--drag-y,0px)) rotate(var(--drag-angle,0deg))}
 html:has(.swipe-card[data-swipe]){overflow-x:clip}

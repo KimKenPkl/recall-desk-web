@@ -20,7 +20,7 @@
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=23"></script>
   <script defer src="vocab.js?v=5"></script>
@@ -37,10 +37,10 @@
   <script defer src="study.js?v=27"></script>
   <script defer src="practice.js?v=35"></script>
   <script defer src="transfer.js?v=21"></script>
-  <script defer src="language.js?v=34"></script>
+  <script defer src="language.js?v=37"></script>
   <script defer src="vocab-tools.js?v=30"></script>
-  <script defer src="pomodoro.js?v=33"></script>
-  <script defer src="app.js?v=36"></script>
+  <script defer src="pomodoro.js?v=37"></script>
+  <script defer src="app.js?v=37"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
@@ -68,6 +68,7 @@
       <div id="study-toolbar" class="study-toolbar">
         <details id="pomodoro"></details>
         <button id="focus-study" type="button" aria-pressed="false">Toàn màn hình</button>
+        <progress id="pomodoro-timeline" class="focus-timeline" aria-label="Thời gian Pomodoro còn lại" max="1500000" value="1500000"></progress>
       </div>
       <main id="main" tabindex="-1"></main>
     </div>

@@ -1,7 +1,7 @@
 'use strict';
 
 function mountPomodoro(){
-  const host=$('pomodoro'), key='recall-pomodoro';
+  const host=$('pomodoro'), timeline=$('pomodoro-timeline'), key='recall-pomodoro';
   const state={study:25,rest:5,phase:'study',until:0,paused:null};
   try{
     const saved=JSON.parse(localStorage.getItem(key));
@@ -35,7 +35,10 @@ function mountPomodoro(){
       Object.assign(state,{phase:state.phase==='study'?'rest':'study',until:0,paused:null});
       status.textContent=ui(message);save();notify(message);update();return;
     }
-    const seconds=Math.ceil(remaining()/1000);
+    const left=remaining();
+    const seconds=Math.ceil(left/1000);
+    timeline.max=state[state.phase]*60000;
+    timeline.value=left;
     const time=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
     if(clock.textContent!==time)clock.textContent=time;
     const text=state.until||state.paused!==null?`Pomodoro · ${time}`:'Pomodoro';
@@ -63,6 +66,7 @@ function mountPomodoro(){
   setInterval(tick,250);
   document.addEventListener('visibilitychange',tick);
   return ()=>{
+    timeline.setAttribute('aria-label',ui('Thời gian Pomodoro còn lại'));
     study.labels[0].firstChild.textContent=ui('Học (phút)');
     rest.labels[0].firstChild.textContent=ui('Nghỉ (phút)');
     status.textContent='';update();

@@ -1062,6 +1062,7 @@ for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
 }
 translateShell();
 const refreshPomodoroLanguage=mountPomodoro();
+refreshPomodoroLanguage();
 const focusStudy=$('focus-study');
 const studyRoot=document.documentElement;
 let nativeStudyFocus=false;

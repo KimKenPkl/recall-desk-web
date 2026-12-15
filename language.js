@@ -159,6 +159,7 @@ Học (phút)|Study (minutes)
 Nghỉ (phút)|Break (minutes)
 Giờ học|Focus time
 Giờ nghỉ|Break time
+Thời gian Pomodoro còn lại|Pomodoro time remaining
 Bắt đầu|Start
 Tạm dừng|Pause
 Đặt lại|Reset
