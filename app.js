@@ -439,6 +439,10 @@ function render(){
   main.append(tabs);
   if(mode==='guide')return studyGuide(pool);
   if(mode==='path'||mode==='exam')return practicePage(pool);
+  if(mode==='cards'){
+    const settings=node('div',undefined,'flash-settings');
+    main.append(settings);
+  }
   if(mode==='cards'&&isCambridge&&pool.cards.some(c=>cambridgePassages.has(c.id))){
     const jump=node('select');jump.id='passage-jump';
     const label=node('label','Chuyển đến bài Reading');label.htmlFor=jump.id;
@@ -455,7 +459,7 @@ function render(){
       if(!jump.value)return;
       session.queue=pool.cards;session.i=session.queue.findIndex(c=>c.id===jump.value);session.flip=false;render();$('flip').focus();
     });
-    const control=node('div',undefined,'passage-jump');control.append(label,jump);main.append(control);
+    const control=node('div',undefined,'passage-jump');control.append(label,jump);main.querySelector('.flash-settings').append(control);
   }
   if(mode==='list'){browse(d);return;}
   if(['review','learn','mistakes','context','listen'].includes(mode))studySettings(d);
@@ -469,6 +473,7 @@ function render(){
   }
   if(mode==='match'){match(d);return;}
   if(!session.queue.length){
+    main.querySelector('.flash-settings')?.remove();
     main.append(node('p',!d.cards.length?'Bộ này chưa có thẻ.':!pool.cards.length?'Các thẻ đang treo hoặc ẩn. Mở Danh sách để chọn Mở lại.':'Không còn thẻ phù hợp trong giới hạn hôm nay.','sheet'));return;
   }
   if(session.i>=session.queue.length){summary();return;}
@@ -597,7 +602,7 @@ function flash(d){
       try{localStorage.setItem(flashDirectionKey,select.value);}catch{}
       render();$('flash-direction').focus({preventScroll:true});
     };
-    control.append(label,select);main.append(control);
+    control.append(label,select);main.querySelector('.flash-settings').append(control);
   }
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
@@ -629,30 +634,30 @@ function flash(d){
     const actions=row(button('← Chưa thuộc',()=>rememberFlash(c,false)),
       button('Đã thuộc →',()=>rememberFlash(c,true),'primary'));
     actions.classList.add('recall-swipe-actions');
-    stage.append(actions,node('small','Vuốt trái nếu chưa thuộc, vuốt phải nếu đã thuộc.','muted'));
-    if(bilingual){
-      const sentence=row(button('Luyện đặt câu',()=>sentenceExercise(c)));
-      sentence.classList.add('sentence-action');
-      stage.append(sentence);
-    }
+    stage.append(actions,node('small','Vuốt trái nếu chưa thuộc, vuốt phải nếu đã thuộc.','swipe-hint muted'));
   }
   appendAnkiMedia(stage,c.media?.filter(a=>a.side===(back?'back':'front')));
   const passage=cambridgePassages.get(c.id)??c.passage;
-  if(passage)stage.append(node('small',passage,'muted'));
   const read=c.media?.some(a=>a.kind==='audio')?'Đọc bằng giọng máy':'Đọc cụm tiếng Anh';
-  const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>cardAction('f')),
-    button('Treo thẻ',()=>cardAction('s')),button('Ẩn đến mai',()=>cardAction('b')),button('Sửa thẻ',()=>cardAction('e')));
-  tools.classList.add('card-tools');stage.append(tools);
+  const pronunciation=button(read,()=>speech(c.back));
+  const tools=row(button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>cardAction('f')),
+     button('Treo thẻ',()=>cardAction('s')),button('Ẩn đến mai',()=>cardAction('b')),button('Sửa thẻ',()=>cardAction('e')));
+  tools.classList.add('card-tools');
+  if(mode!=='cards'){if(passage)stage.append(node('small',passage,'muted'));tools.prepend(pronunciation);stage.append(tools);}
   main.append(stage);
   const counter=node('span',`${s.i+1} / ${s.queue.length}`,'card-counter');
   if(mode==='cards'){
     const prev=button('← Trước',()=>move(-1)),next=button('Sau →',()=>move(1),'primary');prev.disabled=s.i===0;next.disabled=s.i===s.queue.length-1;
-    const controls=row(
-      button('Trộn thẻ',()=>{s.queue=E.shuffle(s.queue);s.i=0;s.flip=false;render();$('flip').focus();}),
-      row(prev,counter,next),
-      ...(!chooseLanguage?[button('Đảo mặt',()=>{s.reverse=!s.reverse;s.flip=false;render();$('flip').focus();})]:[])
-    );
+    const controls=row(prev,counter,next);
     controls.classList.add('card-controls');main.append(controls);
+    const quick=row(pronunciation);
+    if(bilingual)quick.append(button('Luyện đặt câu',()=>sentenceExercise(c)));
+    quick.classList.add('flash-quick');main.append(quick);
+    const extra=node('details',undefined,'flash-extra');
+    extra.append(node('summary','Công cụ thẻ'),tools);
+    tools.append(button('Trộn thẻ',()=>{s.queue=E.shuffle(s.queue);s.i=0;s.flip=false;render();$('flip').focus();}));
+    if(!chooseLanguage)tools.append(button('Đảo mặt',()=>{s.reverse=!s.reverse;s.flip=false;render();$('flip').focus();}));
+    main.append(extra);
     const meter=node('div',undefined,'deck-position');progress(meter,s.i+1,s.queue.length,'Vị trí trong bộ thẻ');
     meter.append(node('small','← → chuyển · Space lật · E sửa · F sao · S treo · B ẩn · U hoàn tác','key-hint'));main.append(meter);
   }else{
@@ -1036,6 +1041,7 @@ $('ui-language').addEventListener('click',()=>{
   language=language==='vi'?'en':'vi';
   try{localStorage.setItem(languageKey,language);}catch{}
   translateShell();
+  refreshPomodoroLanguage();
   if(db)render();
 });
 $('collection').addEventListener('click',()=>{$('search').value='';go('collection',null);});
@@ -1048,6 +1054,7 @@ for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
   const b=button(label,()=>go(id,null));b.textContent=label;b.id=id;$('references').before(b);
 }
 translateShell();
+const refreshPomodoroLanguage=mountPomodoro();
 $('undo').addEventListener('click',undo);
 $('anki').hidden=!ankiEnabled;
 $('anki').addEventListener('click',()=>{$('search').value='';go('anki',null);});

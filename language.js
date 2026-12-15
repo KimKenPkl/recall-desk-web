@@ -152,6 +152,16 @@ Lưu giới hạn|Save limits
 Ôn thêm 10 thẻ|Study 10 more cards
 Tìm nội dung|Search card content
 Đánh dấu mức độ nhớ|Mark recall
+Công cụ thẻ|Card tools
+Học (phút)|Study (minutes)
+Nghỉ (phút)|Break (minutes)
+Giờ học|Focus time
+Giờ nghỉ|Break time
+Bắt đầu|Start
+Tạm dừng|Pause
+Đặt lại|Reset
+Hết giờ học. Bắt đầu nghỉ khi sẵn sàng.|Focus time is up. Start your break when ready.
+Hết giờ nghỉ. Sẵn sàng học tiếp!|Break is over. Ready to study again!
 Ảnh đoạn đọc tiếng Anh|Image of an English passage
 Quét ảnh lấy chữ|Scan image
 Chọn ảnh JPG, PNG hoặc WebP tối đa 12 MB.|Choose a JPG, PNG or WebP image up to 12 MB.

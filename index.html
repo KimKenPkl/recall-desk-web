@@ -20,7 +20,7 @@
   <link rel="icon" href="muc-face.svg" type="image/svg+xml" sizes="any">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
   <script defer src="vendor/ts-fsrs-5.4.2.js"></script>
   <script defer src="engine.js?v=23"></script>
   <script defer src="vocab.js?v=5"></script>
@@ -37,9 +37,10 @@
   <script defer src="study.js?v=27"></script>
   <script defer src="practice.js?v=23"></script>
   <script defer src="transfer.js?v=21"></script>
-  <script defer src="language.js?v=30"></script>
+  <script defer src="language.js?v=33"></script>
   <script defer src="vocab-tools.js?v=30"></script>
-  <script defer src="app.js?v=32"></script>
+  <script defer src="pomodoro.js?v=33"></script>
+  <script defer src="app.js?v=33"></script>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung</a>
@@ -55,6 +56,7 @@
       <select id="theme"><option value="system">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
     </label>
     <div class="actions"><button id="ui-language" type="button">EN/VI</button><button id="library-toggle" type="button" aria-expanded="false" aria-controls="library">Menu</button><button id="undo" type="button" disabled title="Hoàn tác thao tác gần nhất (Ctrl+Z)">Hoàn tác</button><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input id="file" type="file" hidden accept=".json,application/json"></div>
+    <details id="pomodoro"></details>
   </div></header>
   <div class="shell">
     <aside id="library" aria-label="Thư viện">
