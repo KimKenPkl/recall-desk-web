@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+  const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=uiTextTags.has(tag)?ui(text):text;return e;};
   function render(host,{save,leave}){
     const section=el('section');section.className='sheet flow';
     const label=el('label','Tệp Anki (.apkg)');const picker=el('input');
@@ -8,7 +8,7 @@
     const hint=el('p','Tệp được đọc ngay trên thiết bị. Bộ thẻ mới giữ ảnh và âm thanh tương thích, nhưng không chuyển lịch ôn hay giao diện thẻ Anki. Hãy giữ tệp gốc để nhập lại trên thiết bị khác.');
     hint.id='anki-file-help';picker.setAttribute('aria-describedby',hint.id);
     const status=el('p');status.setAttribute('role','status');
-    const progress=el('progress');progress.setAttribute('aria-label','Tiến độ lưu tệp media');progress.hidden=true;
+    const progress=el('progress');progress.setAttribute('aria-label',ui('Tiến độ lưu tệp media'));progress.hidden=true;
     const preview=el('ol');preview.className='entries';preview.hidden=true;
     const confirm=el('button','Nhập và học ngay');confirm.type='button';confirm.className='primary';confirm.disabled=true;
     const cancel=el('button','Quay lại thư viện');cancel.type='button';cancel.addEventListener('click',leave);
@@ -23,7 +23,7 @@
     }
     function fail(message){
       phase='';stop();pending=null;preview.hidden=true;progress.hidden=true;preview.replaceChildren();picker.disabled=false;confirm.disabled=true;
-      status.textContent=message;
+      status.textContent=ui(message);
     }
     picker.addEventListener('change',()=>{
       const file=picker.files[0];picker.value='';if(!file)return;
@@ -31,18 +31,18 @@
       if(!/\.apkg$/i.test(file.name)){fail('Hãy chọn tệp có đuôi .apkg.');return;}
       title=file.name.replace(/\.apkg$/i,'').replace(/[_-]+/g,' ').trim()||'Bộ Anki';
       namespace=crypto.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      phase='read';status.textContent='Đang đọc gói Anki…';
+      phase='read';status.textContent=ui('Đang đọc gói Anki…');
       try{worker=new Worker('./anki-worker.js?v=1');}catch{fail('Không mở được trình đọc Anki. Hãy dùng Recall Desk qua HTTPS.');return;}
       const active=worker;
       worker.onerror=()=>{if(worker===active)fail('Không đọc được gói Anki. Hãy tải lại trang và thử lại.');};
       worker.onmessage=async({data:m})=>{
         if(worker!==active)return;
-        if(m.type==='progress'){status.textContent=m.message;return;}
+        if(m.type==='progress'){status.textContent=ui(m.message);return;}
         if(m.type==='error'){fail(m.message);return;}
         if(m.type==='preview'&&phase==='read'){
           pending=m.cards;const tally={image:new Set(),audio:new Set()};
           for(const c of pending)for(const a of c.media??[]){allowed.add(a.key);tally[a.kind]?.add(a.key);}
-          status.textContent=`${pending.length} thẻ · ${tally.image.size} ảnh · ${tally.audio.size} tệp âm thanh${m.skipped?` · ${m.skipped} ghi chú bị bỏ qua`:''}${m.missing?` · ${m.missing} tệp media thiếu hoặc không hỗ trợ`:''}.`;
+          status.textContent=ui(`${pending.length} thẻ · ${tally.image.size} ảnh · ${tally.audio.size} tệp âm thanh${m.skipped?` · ${m.skipped} ghi chú bị bỏ qua`:''}${m.missing?` · ${m.missing} tệp media thiếu hoặc không hỗ trợ`:''}.`);
           preview.replaceChildren(...pending.slice(0,5).map(c=>el('li',`${c.back} — ${c.front}`)));
           preview.hidden=!pending.length;confirm.disabled=!pending.length;return;
         }

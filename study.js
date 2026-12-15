@@ -87,7 +87,7 @@ function noteEditor(form,d,c){
         }
         return card;
       });
-      if(linked.length>1&&!confirm(`Cập nhật cả ghi chú (${linked.length} thẻ → ${cards.length} thẻ)?`))return false;
+      if(linked.length>1&&!confirm(ui(`Cập nhật cả ghi chú (${linked.length} thẻ → ${cards.length} thẻ)?`)))return false;
       snapshot(c.id?'Sửa ghi chú':'Thêm ghi chú');
       const at=linked.length?d.cards.indexOf(linked[0]):d.cards.length;
       d.cards=d.cards.filter(x=>!linked.includes(x));
@@ -142,12 +142,12 @@ function browse(deck){
     if(['Thêm nhãn','Gỡ nhãn'].includes(action)&&!tags.length)return notify('Nhập nhãn trước.');
     let find,replace;
     if(action==='Tìm và thay'){
-      find=prompt('Tìm trong cả hai mặt (phân biệt hoa thường):');if(!find)return;
-      replace=prompt('Thay bằng:');if(replace===null)return;
+      find=prompt(ui('Tìm trong cả hai mặt (phân biệt hoa thường):'));if(!find)return;
+      replace=prompt(ui('Thay bằng:'));if(replace===null)return;
       if(items.some(({c})=>c.template==='pair'||c.template==='cloze'))return notify('Hãy sửa ghi chú liên kết bằng nút Sửa thẻ.');
       if(items.some(({c})=>[c.front,c.back].some(v=>{const s=v.replaceAll(find,()=>replace).trim();return !s||s.length>4000;})))return notify('Mỗi mặt cần từ 1 đến 4.000 ký tự.');
     }
-    if(['Xóa','Tìm và thay'].includes(action)&&!confirm(`${action} trên ${items.length} thẻ đã chọn?`))return;
+    if(['Xóa','Tìm và thay'].includes(action)&&!confirm(ui(`${action} trên ${items.length} thẻ đã chọn?`)))return;
     snapshot(`${action} · ${items.length} thẻ`);
     if(action==='Xóa'){
       undoStack.at(-1).removed=items.map(({c})=>c);
@@ -165,7 +165,7 @@ function browse(deck){
   batch.append(row(...['Thêm nhãn','Gỡ nhãn','Treo','Ẩn đến mai','Mở lại','Tìm và thay','Xóa'].map(t=>button(t,()=>apply(t),t==='Xóa'?'danger':''))));
   function count(){
     batch.hidden=!selectedCards.size;
-    status.textContent=`${results.length} kết quả · Đã chọn ${selectedCards.size}`;
+    status.textContent=ui(`${results.length} kết quả · Đã chọn ${selectedCards.size}`);
   }
   function draw(){
     count();list.replaceChildren();pager.replaceChildren();

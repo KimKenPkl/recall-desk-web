@@ -48,12 +48,12 @@ function practicePage(d){
       (group.value==='all'||(group.value==='star'?c.star:group.value==='weak'?levelOf(c)<3:levelOf(c)===+group.value)));
     return searchCards(cards.map(c=>({c,d})),query.value).map(x=>x.c);
   }
-  function update(){status.textContent=`${filtered().length} thẻ phù hợp. Nếu thiếu lựa chọn, câu hỏi chuyển sang tự viết.`;}
+  function update(){status.textContent=ui(`${filtered().length} thẻ phù hợp. Nếu thiếu lựa chọn, câu hỏi chuyển sang tự viết.`);}
   form.onchange=update;update();
   form.onsubmit=e=>{
     e.preventDefault();
     const cards=E.shuffle(filtered());
-    if(!cards.length){status.textContent='Không tìm thấy thẻ. Hãy đổi nhóm hoặc bộ lọc.';group.focus();return;}
+    if(!cards.length){status.textContent=ui('Không tìm thấy thẻ. Hãy đổi nhóm hoặc bộ lọc.');group.focus();return;}
     if(type.value==='adaptive'){
       const priority=[1,0,2,3];
       cards.sort((a,b)=>priority[levelOf(a)]-priority[levelOf(b)]);
@@ -118,7 +118,7 @@ function runPractice(cards,pool,config){
   }
   function results(){
     const wrong=questions.filter(q=>!q.hit);
-    title.textContent=`Kết quả: ${questions.length-wrong.length}/${questions.length}`;
+    title.textContent=ui(`Kết quả: ${questions.length-wrong.length}/${questions.length}`);
     body.replaceChildren();actions.replaceChildren();
     for(const [i,q] of questions.entries()){
       const item=node('details');
@@ -170,7 +170,7 @@ function runPractice(cards,pool,config){
       actions.append(node('button',exam?(index+1===questions.length?'Nộp bài':'Câu tiếp theo'):'Kiểm tra','primary'));
     }
     if(exam&&index)actions.append(button('Câu trước',()=>{index--;draw();}));
-    actions.append(button('Dừng luyện',()=>{if(confirm('Rời lượt luyện này?'))go('cards');}));
+    actions.append(button('Dừng luyện',()=>{if(confirm(ui('Rời lượt luyện này?')))go('cards');}));
     const target=box.querySelector('input')??box;
     if(target===box)box.tabIndex=-1;
     target.focus();
@@ -186,14 +186,14 @@ function runPractice(cards,pool,config){
     }
     if(index+1===questions.length){
       const blank=questions.filter(x=>!x.value.trim()).length;
-      if(exam&&blank&&!confirm(`Còn ${blank} câu trống. Nộp bài?`))return;
+      if(exam&&blank&&!confirm(ui(`Còn ${blank} câu trống. Nộp bài?`)))return;
       finish();
     }else{index++;draw();}
   };
   if(minutes){
     const tick=()=>{
       const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
-      timer.textContent=left?`Còn ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Hết giờ';
+      timer.textContent=ui(left?`Còn ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Hết giờ');
       if(!left)finish();
     };
     practiceTimer=setInterval(tick,500);tick();
@@ -217,7 +217,7 @@ function studyGuide(d){
       if(line.trim().startsWith('#')){passage=line.trim().replace(/^#+\s*/,'').slice(0,160);continue;}
       const pair=line.trim().replace(/^[-*]\s+/,'').match(/^(.+?)(?:\s+[—–-]\s+|:\s+|\t+)(.+)$/);
       if(!pair||pair[1].length>4000||pair[2].length>4000||cards.length>=5000){
-        error.textContent=`Dòng ${i+1}: cần thuật ngữ — nghĩa, tối đa 4.000 ký tự mỗi mặt và 5.000 thẻ.`;notes.focus();return;
+        error.textContent=ui(`Dòng ${i+1}: cần thuật ngữ — nghĩa, tối đa 4.000 ký tự mỗi mặt và 5.000 thẻ.`);notes.focus();return;
       }
       cards.push(E.card({back:pair[1],front:pair[2],passage}));
     }
@@ -225,7 +225,7 @@ function studyGuide(d){
   };
   function show(cards,draft){
     output.replaceChildren();error.textContent='';
-    if(!cards.length){error.textContent='Cần ít nhất một cặp thuật ngữ và nghĩa.';return;}
+    if(!cards.length){error.textContent=ui('Cần ít nhất một cặp thuật ngữ và nghĩa.');return;}
     output.hidden=false;
     const groups=new Map();
     for(const c of cards){

@@ -60,7 +60,7 @@ function ankiSchedule(c,position,now){
 }
 async function exportPackage(deck,trigger){
   if(!deck.cards.length)return notify('Bộ chưa có thẻ.');
-  trigger.disabled=true;trigger.textContent='Đang tạo gói…';
+  trigger.disabled=true;trigger.textContent=ui('Đang tạo gói…');
   let sql;
   try{
     await Promise.all([window.initSqlJs||loadVendor('sql-wasm'),window.fflate||loadVendor('fflate')]);
@@ -116,7 +116,7 @@ async function exportPackage(deck,trigger){
     download(filename(deck.title)+'.apkg',fflate.zipSync(files,{level:1}),'application/octet-stream');
     notify(`Đã xuất ${deck.cards.length} thẻ. Khi nhập vào Anki, chọn giữ lịch ôn.`);
   }catch(err){notify(`Không xuất được: ${err.message}`);}
-  finally{sql?.close();trigger.disabled=false;trigger.textContent='Xuất .apkg';}
+  finally{sql?.close();trigger.disabled=false;trigger.textContent=ui('Xuất .apkg');}
 }
 
 function syncPage(){
@@ -134,8 +134,8 @@ function syncPage(){
   form.onsubmit=async event=>{
     event.preventDefault();
     const token=++run;
-    choices.replaceChildren();submit.disabled=true;status.textContent='Đang so sánh hai bản…';
-    const fail=e=>{status.textContent=e instanceof TypeError?'Kiểm tra mạng, địa chỉ và quyền CORS.':e.message;};
+    choices.replaceChildren();submit.disabled=true;status.textContent=ui('Đang so sánh hai bản…');
+    const fail=e=>{status.textContent=ui(e instanceof TypeError?'Kiểm tra mạng, địa chỉ và quyền CORS.':e.message);};
     try{
       const endpoint=new URL(url.value);
       if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.hash||!endpoint.pathname.endsWith('.json'))throw Error('Dùng URL HTTPS đến tệp .json, không kèm tài khoản trong URL.');
@@ -155,7 +155,7 @@ function syncPage(){
       const remote=incoming?await digest(JSON.stringify(incoming)):null;
       const valid=()=>token===run&&form.isConnected&&JSON.stringify(db)===text;
       if(!valid())return;
-      if(remote===local){localStorage.setItem(key,local);status.textContent='Hai thiết bị đã khớp dữ liệu.';return;}
+      if(remote===local){localStorage.setItem(key,local);status.textContent=ui('Hai thiết bị đã khớp dữ liệu.');return;}
       async function transfer(upload){
         choices.replaceChildren();submit.disabled=true;
         try{
@@ -167,21 +167,21 @@ function syncPage(){
             const saved=await request('PUT',{'Content-Type':'application/json',...condition},text);
             if(!saved.ok)throw Error(`Chưa ghi (HTTP ${saved.status}). Kiểm tra quyền hoặc đồng bộ lại.`);
             localStorage.setItem(key,local);
-            status.textContent='Đã gửi thư viện lên máy chủ.';
+            status.textContent=ui('Đã gửi thư viện lên máy chủ.');
           }else{
             snapshot('Nhận bản đồng bộ');
             if(!saveDb(incoming))throw Error('Không lưu được dữ liệu.');
             if(!await persistQueue)throw Error('Không lưu được dữ liệu trên máy.');
             localStorage.setItem(key,remote);
-            status.textContent='Đã nhận thư viện. Có thể hoàn tác trong phiên này.';nav();
+            status.textContent=ui('Đã nhận thư viện. Có thể hoàn tác trong phiên này.');nav();
           }
         }catch(e){fail(e);}finally{submit.disabled=false;}
       }
       if(incoming&&base===local)return await transfer(false);
       if(incoming&&base===remote)return await transfer(true);
-      status.textContent=incoming?`Hai bản khác nhau. Máy này: ${db.decks.length} bộ. Máy chủ: ${incoming.decks.length} bộ. Hãy sao lưu trước khi chọn bản giữ lại.`:'Chưa có tệp. Tạo từ thư viện trên máy này?';
-      if(incoming)choices.append(button('Nhận bản máy chủ',()=>{if(confirm('Thay thư viện trên máy này?'))transfer(false);}));
-      choices.append(button(incoming?'Ghi đè bản máy chủ':'Tạo tệp đồng bộ',()=>{if(!incoming||confirm('Thay toàn bộ bản trên máy chủ?'))transfer(true);}));
+      status.textContent=ui(incoming?`Hai bản khác nhau. Máy này: ${db.decks.length} bộ. Máy chủ: ${incoming.decks.length} bộ. Hãy sao lưu trước khi chọn bản giữ lại.`:'Chưa có tệp. Tạo từ thư viện trên máy này?');
+      if(incoming)choices.append(button('Nhận bản máy chủ',()=>{if(confirm(ui('Thay thư viện trên máy này?')))transfer(false);}));
+      choices.append(button(incoming?'Ghi đè bản máy chủ':'Tạo tệp đồng bộ',()=>{if(!incoming||confirm(ui('Thay toàn bộ bản trên máy chủ?')))transfer(true);}));
     }catch(e){fail(e);}finally{submit.disabled=false;}
   };
 }

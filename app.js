@@ -197,7 +197,7 @@ function syncUndo(){
   if(!b)return;
   b.disabled=!undoStack.length;
   const last=undoStack.at(-1);
-  b.title=last?`Hoàn tác: ${last.label} (Ctrl+Z)`:'Chưa có thao tác để hoàn tác';
+  b.title=ui(last?`Hoàn tác: ${last.label} (Ctrl+Z)`:'Chưa có thao tác để hoàn tác');
 }
 function snapshot(label,c){
   const entry={label,selected,mode};
@@ -355,7 +355,7 @@ function appendAnkiMedia(host,assets){
       const url=URL.createObjectURL(blob);objectUrls.add(url);
       const item=node(a.kind==='audio'?'audio':'img');
       item.src=url;
-      if(a.kind==='audio'){item.controls=true;item.preload='none';item.setAttribute('aria-label',`Phát bản ghi ${i+1}`);}
+      if(a.kind==='audio'){item.controls=true;item.preload='none';item.setAttribute('aria-label',ui(`Phát bản ghi ${i+1}`));}
       else item.alt='Hình minh họa của thẻ Anki';
       item.addEventListener('error',()=>slot.replaceChildren(node('small','Trình duyệt không đọc được tệp media này.')),{once:true});
       slot.append(item);
@@ -482,7 +482,7 @@ function render(){
   flash(d);
 }
 function progress(host,value,max,label){
-  const p=node('progress');p.max=Math.max(1,max);p.value=value;p.setAttribute('aria-label',label);host.append(p);
+  const p=node('progress');p.max=Math.max(1,max);p.value=value;p.setAttribute('aria-label',ui(label));host.append(p);
 }
 function today(){
   const cards=db.decks.flatMap(d=>d.cards),now=Date.now(), due=E.schedule(db,cards,now),seen=cards.filter(c=>c.seen>0);
@@ -537,7 +537,7 @@ function statsPage(){
     const t=startTime-i*day,n=counts.get(dayKey(t))??0;
     const cell=node('span');cell.className='heat-cell';
     cell.dataset.level=String(n===0?0:n<=4?1:n<=9?2:n<=19?3:4);
-    cell.title=`${new Date(t).toLocaleDateString('vi-VN')}: ${n} lượt`;
+    cell.title=ui(`${new Date(t).toLocaleDateString(language==='en'?'en-GB':'vi-VN')}: ${n} lượt`);
     hm.append(cell);
   }
   heat.append(hm);main.append(heat);
@@ -553,7 +553,7 @@ function statsPage(){
   const chart=node('div',undefined,'forecast');
   buckets.forEach((n,i)=>{
     const col=node('div',undefined,'forecast-col'),bar=node('div',undefined,'forecast-bar');
-    bar.style.height=`${Math.max(4,Math.round(n/max*110))}px`;bar.title=`${n} thẻ`;
+    bar.style.height=`${Math.max(4,Math.round(n/max*110))}px`;bar.title=ui(`${n} thẻ`);
     col.append(node('small',String(n)),bar,node('small',i===0?'Hôm nay':`+${i}`));chart.append(col);
   });
   fc.append(chart);main.append(fc);
@@ -903,11 +903,11 @@ function captureEditor(){
     event.preventDefault();
     try{
       const result=RecallCapture.save(db,E,{front:meaning.value,back:word.value,context:context.value,source:source.value});
-      if(result.status==='duplicate'){message.textContent='Thẻ này đã có trong bộ Từ lưu khi lướt web.';return;}
-      if(result.status==='full'){message.textContent='Bộ thẻ hoặc thư viện đã đầy.';return;}
+      if(result.status==='duplicate'){message.textContent=ui('Thẻ này đã có trong bộ Từ lưu khi lướt web.');return;}
+      if(result.status==='full'){message.textContent=ui('Bộ thẻ hoặc thư viện đã đầy.');return;}
       snapshot('Lưu từ khi lướt web');if(!saveDb(result.next))throw Error('save failed');captureDraft=null;
       go('cards',result.deck.id);notify('Đã lưu từ vào kho.');
-    }catch{message.textContent='Không lưu được thẻ. Kiểm tra từ, nghĩa và dung lượng trình duyệt.';}
+    }catch{message.textContent=ui('Không lưu được thẻ. Kiểm tra từ, nghĩa và dung lượng trình duyệt.');}
   });
   main.append(form);
 }
@@ -929,9 +929,9 @@ function editor(){
     const meaning=node('p',undefined,'muted');meaning.setAttribute('role','status');
     f.append(row(button('Tra từ trong kho',()=>{
       const query=fields.back.value.trim().toLowerCase();
-      if(!query){meaning.textContent='Nhập từ hoặc cụm tiếng Anh ở mặt sau trước.';return;}
+      if(!query){meaning.textContent=ui('Nhập từ hoặc cụm tiếng Anh ở mặt sau trước.');return;}
       const matches=catalog.flatMap(p=>p.cards).filter(x=>x.back.toLowerCase()===query);
-      meaning.textContent=matches.length?matches.slice(0,4).map(x=>x.front).join(' · '):'Không tìm thấy từ này trong kho có sẵn.';
+      meaning.textContent=matches.length?matches.slice(0,4).map(x=>x.front).join(' · '):ui('Không tìm thấy từ này trong kho có sẵn.');
       if(matches.length&&!fields.front.value.trim())fields.front.value=matches[0].front;
     })),meaning);
   }else{
@@ -940,7 +940,7 @@ function editor(){
   }
   const save=node('button','Lưu','primary'),controls=row(save,button('Hủy',()=>go(c?'list':'cards')));
   if(d&&!c)controls.append(button('Xóa bộ',()=>{deleteId=d.id;$('delete-dialog').showModal();},'danger'));
-  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;snapshot('Xóa thẻ');d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())undoStack.at(-1).removed=[c];go('list');},'danger');controls.append(remove);}
+  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm(ui('Xóa thẻ này và tiến độ của thẻ?')))return;snapshot('Xóa thẻ');d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())undoStack.at(-1).removed=[c];go('list');},'danger');controls.append(remove);}
   const error=node('p',undefined,'bad');error.setAttribute('role','alert');f.append(error,controls);main.append(f);
   f.addEventListener('submit',e=>{
     e.preventDefault();try{
@@ -955,7 +955,7 @@ function editor(){
         if(d){d.title=newDeck.title;d.topic=newDeck.topic;}else db.decks.unshift(newDeck);
         persist();go(d?'cards':'list',d?.id??newDeck.id);
       }
-    }catch(err){error.textContent=err.message;}
+    }catch(err){error.textContent=ui(err.message);}
   });
 }
 let excelReader;
@@ -998,7 +998,7 @@ function importer(){
   const pickerLabel=node('label','Chọn tệp Excel hoặc văn bản');
   const picker=node('input');picker.type='file';picker.accept='.xlsx,.csv,.tsv,.txt';pickerLabel.append(picker);f.append(pickerLabel);
   const input=field(f,'Dữ liệu thẻ','',true,true);input.rows=7;input.maxLength=1_000_000;
-  input.placeholder='Dán hai cột đã sao chép từ Excel hoặc Google Sheets';
+  input.placeholder=ui('Dán hai cột đã sao chép từ Excel hoặc Google Sheets');
   const example=button('Điền thử 2 thẻ mẫu',()=>{
     input.value='giảm ùn tắc giao thông\tease traffic congestion\nmột bước ngoặt\ta turning point';
     sel.value='auto';input.dispatchEvent(new Event('input'));f.requestSubmit();
@@ -1017,7 +1017,7 @@ function importer(){
   input.addEventListener('input',()=>{loadId++;});
   picker.addEventListener('change',async()=>{
     const file=picker.files[0], request=++loadId;picker.value='';if(!file)return;
-    reset();msg.textContent='Đang đọc tệp trên thiết bị…';
+    reset();msg.textContent=ui('Đang đọc tệp trên thiết bị…');
     try{
       if(file.size>2_000_000)throw Error('Tệp tối đa 2 MB.');
       const xlsx=/\.xlsx$/i.test(file.name);
@@ -1028,17 +1028,17 @@ function importer(){
       if(request!==loadId)return;
       if(raw.length>input.maxLength)throw Error('Nội dung tệp quá dài. Hãy chia thành nhiều tệp.');
       input.value=raw;sel.value=xlsx?',':/\.tsv$/i.test(file.name)?'\t':'auto';
-      if(raw.trim())f.requestSubmit();else msg.textContent='Không tìm thấy thẻ trong tệp.';
-    }catch(err){if(request===loadId)msg.textContent=`Không đọc được tệp: ${err.message}`;}
+      if(raw.trim())f.requestSubmit();else msg.textContent=ui('Không tìm thấy thẻ trong tệp.');
+    }catch(err){if(request===loadId)msg.textContent=ui(`Không đọc được tệp: ${err.message}`);}
   });
   f.append(row(node('button','Xem trước'),save,button('Hủy',()=>go('cards'))),msg,preview);
   f.addEventListener('submit',e=>{e.preventDefault();reset();try{
     const all=sel.value==='notes'?E.parseNotes(input.value):E.parse(input.value,sel.value);
     parsed=dedupe.checked?E.skipDuplicates(d.cards,all):all;
     if(parsed.length+d.cards.length>5000)throw Error('Mỗi bộ tối đa 5.000 thẻ.');
-    msg.textContent=`${parsed.length} thẻ hợp lệ để nhập. Bỏ qua ${all.length-parsed.length} thẻ trùng.`;
+    msg.textContent=ui(`${parsed.length} thẻ hợp lệ để nhập. Bỏ qua ${all.length-parsed.length} thẻ trùng.`);
     preview.append(...parsed.slice(0,5).map(x=>node('li',`${x.front} → ${x.back}`)));save.disabled=!parsed.length;
-  }catch(err){msg.textContent=err.message;}});
+  }catch(err){msg.textContent=ui(err.message);}});
   layout.append(f,guide);main.append(layout);
 }
 $('search').addEventListener('input',()=>{mode='collection';selected=null;session=null;render();});
@@ -1058,7 +1058,7 @@ $('references').addEventListener('click',()=>go('references',null));
 $('today').addEventListener('click',()=>go('today',null));
 $('stats').addEventListener('click',()=>go('stats',null));
 for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
-  const b=button(label,()=>go(id,null));b.textContent=label;b.id=id;$('references').before(b);
+  const b=button(label,()=>go(id,null));b.textContent=ui(label);b.id=id;$('references').before(b);
 }
 translateShell();
 const refreshPomodoroLanguage=mountPomodoro();
@@ -1112,7 +1112,7 @@ $('file').addEventListener('change',async e=>{
     if(f.size>50_000_000)throw Error('Tệp tối đa 50 MB.');
     const x=JSON.parse(await f.text());
     if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);snapshot('Nhập bộ thẻ');db.decks.unshift(d);persist();go('cards',d.id);return;}
-    const incoming=E.library(x);if(!window.confirm('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?'))return;
+    const incoming=E.library(x);if(!window.confirm(ui('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?')))return;
     snapshot('Khôi phục bản sao lưu');
     E.installCatalog(incoming,catalog);
     if(!saveDb(incoming))throw Error('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');
