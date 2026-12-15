@@ -44,7 +44,8 @@ let db, warning='',selected, mode='home', session=null, editDeck, editCard, dele
 const undoStack=[], undoLimit=25;
 let featuredCard=null;
 const idbName='recall-desk', idbStore='kv';
-let idbPromise=null, idbReady=false, persistQueue=Promise.resolve();
+let idbPromise=null,persistQueue=Promise.resolve();
+const pendingKey=E.key+'-pending';
 function idbOpen(){
   if(typeof indexedDB==='undefined')return Promise.resolve(null);
   if(idbPromise)return idbPromise;
@@ -73,32 +74,41 @@ async function idbPut(text){
   return new Promise((resolve,reject)=>{
     const tx=d.transaction(idbStore,'readwrite');
     const req=tx.objectStore(idbStore).put(text,E.key);
-    req.onsuccess=()=>resolve();
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error);
     req.onerror=()=>reject(req.error);
     tx.onerror=()=>reject(tx.error);
   });
 }
 function storeText(text){
   let localOk=false;
-  try{localStorage.setItem(E.key,text);localOk=true;}catch{}
-  if(idbReady){
-    persistQueue=persistQueue.then(()=>idbPut(text)).catch(()=>notify('Không lưu được vào IndexedDB. Hãy tải bản sao lưu.'));
-    return true;
+  const token=crypto.randomUUID?.()??String(Math.random());
+  let previous;
+  try{
+    previous=localStorage.getItem(pendingKey);
+    localStorage.setItem(E.key,text);localOk=true;
+    localStorage.setItem(pendingKey,token);
+  }catch{}
+  if(!localOk&&typeof indexedDB==='undefined'){
+    notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;
   }
-  if(localOk){
-    persistQueue=persistQueue.then(async()=>{await idbOpen();idbReady=true;await idbPut(text);}).catch(()=>{});
+  persistQueue=persistQueue.then(async()=>{
+    try{await idbPut(text);}
+    catch{
+      if(!localOk)notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');
+      return localOk;
+    }
+    try{
+      if(localStorage.getItem(pendingKey)===(localOk?token:previous))localStorage.removeItem(pendingKey);
+    }catch{}
     return true;
-  }
-  if(typeof indexedDB!=='undefined'){
-    persistQueue=persistQueue.then(async()=>{await idbOpen();idbReady=true;await idbPut(text);}).catch(()=>notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.'));
-    return true;
-  }
-  notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');
-  return false;
+  });
+  return true;
 }
 async function bootstrapDb(){
   let raw=null,fromIdb=false,hadLocal=false,corrupt=false;
-  try{const v=await idbGet(); if(typeof v==='string'&&v){raw=v;fromIdb=true;idbReady=true;}}catch{}
+  try{if(localStorage.getItem(pendingKey)){raw=localStorage.getItem(E.key);hadLocal=!!raw;}}catch{}
+  if(!raw)try{const v=await idbGet(); if(typeof v==='string'&&v){raw=v;fromIdb=true;}}catch{}
   if(raw==null){try{const s=localStorage.getItem(E.key); if(s){raw=s;hadLocal=true;}}catch{}}
   if(raw!=null){
     try{db=E.library(JSON.parse(raw));}
@@ -107,6 +117,7 @@ async function bootstrapDb(){
       if(fromIdb){try{const s=localStorage.getItem(E.key); if(s&&s!==raw){db=E.library(JSON.parse(s));hadLocal=true;fromIdb=false;corrupt=false;}}catch{}}
     }
   }
+  if(corrupt)warning='Không đọc được thư viện. Hãy khôi phục bản sao lưu trước khi học.';
   if(!db)db={version:1,decks:seed.map(d=>E.deck(d))};
   try{
     const changed=E.installCatalog(db,catalog);
@@ -121,7 +132,13 @@ const featured=()=>db.decks.find(d=>d.id===featuredId&&d.cards.length);
 const featuredFirst=decks=>[...decks].sort((a,b)=>(cambridgeOrder.get(a.id)??Infinity)-(cambridgeOrder.get(b.id)??Infinity));
 const resumeIndex=d=>Math.max(0,d.cards.findIndex(c=>c.id===(d.id===featuredId?featuredCard:recent?.deck===d.id?recent.card:null)));
 const current=()=>db.decks.find(d=>d.id===selected);
-const countDue=d=>d.cards.filter(c=>c.due<=Date.now()).length;
+const countDue=d=>E.schedule(db,d.cards).length;
+const available=d=>d.cards.filter(c=>E.active(c));
+const owner=c=>db.decks.find(d=>d.cards.includes(c));
+let clockCard,started;
+function clock(c){
+  if(clockCard!==c){clockCard=c;started=performance.now();}
+}
 function node(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;}
 function button(label,action,cls){const n=node('button',label,cls);n.type='button';n.addEventListener('click',action);return n;}
 function row(...children){const n=node('div',undefined,'actions');n.append(...children);return n;}
@@ -135,7 +152,7 @@ function muc(mood,title,message,action){
 }
 function notify(msg){clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
 function persist(){
-  if(!db)return false;
+  if(!db||warning)return false;
   try{return storeText(JSON.stringify(db));}
   catch{notify('Không lưu được vào trình duyệt. Hãy tải bản sao lưu.');return false;}
 }
@@ -151,22 +168,45 @@ function syncUndo(){
   const last=undoStack.at(-1);
   b.title=last?`Hoàn tác: ${last.label} (Ctrl+Z)`:'Chưa có thao tác để hoàn tác';
 }
-function snapshot(label){
-  try{
-    undoStack.push({label,data:JSON.stringify(db)});
-    if(undoStack.length>undoLimit)undoStack.shift();
-    syncUndo();
-  }catch{}
+function snapshot(label,c){
+  const entry={label,selected,mode};
+  if(c){
+    const deck=owner(c);
+    const indices=new Map();
+    db.decks.forEach((d,i)=>d.cards.forEach((card,j)=>indices.set(card,[i,j])));
+    entry.card={...c};entry.deck=deck.id;
+    entry.session={...session,queue:session.queue.map(x=>indices.get(x)),
+      wrong:[...(session.wrong??[])].map(x=>indices.get(x)),retries:new Map(session.retries)};
+    if(label==='Chấm điểm')entry.log=db.reviews?.length===20000?db.reviews[0]:null;
+  }else entry.data=JSON.stringify(db);
+  undoStack.push(entry);
+  while(undoStack.length>undoLimit||undoStack.length>1&&undoStack.reduce((n,e)=>n+(e.data?.length??0),0)>16000000){
+    const expired=undoStack.shift();
+    if(expired.removed)removeUnusedMedia(expired.removed);
+  }
+  syncUndo();
 }
 function undo(){
   const last=undoStack.pop();
   if(!last){notify('Không có thao tác để hoàn tác.');return;}
   try{
-    const restored=JSON.parse(last.data);
-    if(!restored||!Array.isArray(restored.decks))throw Error();
-    db=restored;warning='';persist();syncUndo();
-    notify(`Đã hoàn tác: ${last.label}`);
-    render();
+    selected=last.selected;clockCard=null;session=null;
+    if(last.card){
+      const deck=db.decks.find(d=>d.id===last.deck);
+      const idx=deck.cards.findIndex(c=>c.id===last.card.id);
+      if(idx<0)throw Error();
+      deck.cards[idx]=last.card;
+      const resolve=([i,j])=>db.decks[i].cards[j];
+      const s=last.session;
+      session={...s,queue:s.queue.map(resolve),wrong:new Set(s.wrong.map(resolve))};
+      mode=last.mode;
+      if('log' in last){db.reviews.pop();if(last.log)db.reviews.unshift(last.log);}
+    }else{
+      db=JSON.parse(last.data);
+      mode=current()?'list':'collection';
+    }
+    syncUndo();render();($('flip')??main).focus();
+    if(persist())notify(`Đã hoàn tác: ${last.label}`);
   }catch{notify('Không hoàn tác được thao tác này.');}
 }
 function remember(d,c){
@@ -178,7 +218,7 @@ function remember(d,c){
     if(d.id===featuredId)localStorage.setItem('recall-featured-card-v1',c.id);
   }catch{}
 }
-function go(next,id=selected){selected=id;mode=next;session=null;setLibrary(false);render();main.focus();}
+function go(next,id=selected){clockCard=null;selected=id;mode=next;session=null;setLibrary(false);render();main.focus();}
 function setLibrary(open){
   $('library').classList.toggle('is-open',open);
   $('library-toggle').setAttribute('aria-expanded',String(open));
@@ -190,7 +230,7 @@ function nav(){
     if(d.id===selected)b.setAttribute('aria-current','true');$('decks').append(b);
   }
   $('references').setAttribute('aria-pressed',String(mode==='references'));
-  for(const [id,m] of [['home','home'],['collection','collection'],['today','today'],['stats','stats'],['anki','anki']])$(id).setAttribute('aria-pressed',String(mode===m));
+  for(const id of ['home','collection','today','stats','anki','browser','sync'])$(id).setAttribute('aria-pressed',String(mode===id));
 }
 function shelf(decks){
   const grid=node('div',undefined,'deck-grid');
@@ -213,20 +253,16 @@ function home(){
   const quick=row(button('Tạo bộ thẻ',()=>openEditor()),button('Ôn hôm nay',()=>go('today',null)),button('Khám phá thư viện',()=>go('collection',null)));
   quick.classList.add('quick-actions');main.append(quick);
   const hero=node('section',undefined,'study-hero'),copy=node('div',undefined,'hero-copy'), art=node('div',undefined,'hero-art');
-  const due=db.decks.reduce((n,d)=>n+countDue(d),0);
+  const due=E.schedule(db,db.decks.flatMap(d=>d.cards)).length;
   const batch=button('Ôn nhanh 10 thẻ',()=>{
-    const now=Date.now(),cards=E.learningPriority(db.decks.flatMap(d=>d.cards).filter(c=>c.due<=now),now).slice(0,10);
+    const cards=E.schedule(db,db.decks.flatMap(d=>d.cards)).slice(0,10);
     mode='today';selected=null;session={queue:cards,i:0,flip:false,reverse:false};render();main.focus();
   },'primary');batch.disabled=!due;
   copy.append(node('small','Lượt ôn nhanh'),node('h2','Mỗi lượt, nhớ thêm vài cụm.'),node('p',due?`${due} thẻ mới hoặc đến hạn. Bắt đầu với tối đa 10 thẻ.`:'Hôm nay chưa có thẻ cần ôn. Thầy vẫn có thể mở bộ thẻ để luyện.'),batch);
   art.setAttribute('aria-hidden','true');art.append(node('span','phrase','art-label'),node('strong','Make it stick.'),node('span','Nhớ lâu hơn','art-caption'));
   hero.append(copy,art);main.append(hero);
   if(d&&d.id!==first?.id){
-    const resume=button(recent?.deck===d.id?'Học tiếp':'Mở bộ đầu tiên',()=>{
-      const idx=d.cards.findIndex(c=>c.id===recent?.card);
-      go('cards',d.id);
-      if(idx>0){session.i=idx;render();$('flip').focus();}
-    });
+    const resume=button(recent?.deck===d.id?'Học tiếp':'Mở bộ đầu tiên',()=>go('cards',d.id));
     main.append(row(resume,node('small',d.title)));
   }
   const section=node('section',undefined,'home-shelf');
@@ -317,6 +353,8 @@ function render(){
   if(mode==='references'){referencePage();return;}
   if(mode==='today'){today();return;}
   if(mode==='stats'){statsPage();return;}
+  if(mode==='browser'){browse();return;}
+  if(mode==='sync'){syncPage();return;}
   if(mode==='test-setup'){testSetup();return;}
   if(mode==='edit'){editor();return;}
   if(mode==='import'){importer();return;}
@@ -338,10 +376,11 @@ function render(){
   const metadata=[isCambridge?'Từ vựng tuyển chọn · 12 bài Reading Academic':d.topic,d.contributor&&`Người đóng góp: ${d.contributor}`].filter(Boolean);
   if(metadata.length)main.append(node('p',metadata.join(' · '),'muted deck-meta'));
   main.append(dashboard);
-  if(mode==='cards'&&isCambridge&&d.cards.length){
-    const at=resumeIndex(d);
-    const active=d.cards[at],passage=cambridgePassages.get(active.id);
-    const cards=d.cards.slice(at).filter(c=>!passage||cambridgePassages.get(c.id)===passage).slice(0,10);
+  const pool={...d,cards:available(d)};
+  if(mode==='cards'&&isCambridge&&pool.cards.length){
+    const at=resumeIndex(pool);
+    const active=pool.cards[at],passage=cambridgePassages.get(active.id);
+    const cards=pool.cards.slice(at).filter(c=>!passage||cambridgePassages.get(c.id)===passage).slice(0,10);
     const message=at>0?`Lần trước đến thẻ ${at+1}. Làm thêm một lượt ngắn nhé?`:'Bắt đầu với tối đa 10 thẻ từ bài Reading đầu tiên.';
     const start=button(`${at>0?'Luyện tiếp':'Luyện cùng Mực'} · ${cards.length} thẻ`,()=>{
       mode='test';session={queue:cards,i:0,score:0,wrong:new Set(),retries:new Map(),testType:'mixed',withMuc:true};
@@ -356,49 +395,53 @@ function render(){
     b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);
   }
   main.append(tabs);
-  if(mode==='cards'&&isCambridge&&d.cards.some(c=>cambridgePassages.has(c.id))){
+  if(mode==='cards'&&isCambridge&&pool.cards.some(c=>cambridgePassages.has(c.id))){
     const jump=node('select');jump.id='passage-jump';
     const label=node('label','Chuyển đến bài Reading');label.htmlFor=jump.id;
     const firstByPassage=new Map();
-    for(const c of d.cards){
+    for(const c of pool.cards){
       const p=cambridgePassages.get(c.id);
       if(p&&!firstByPassage.has(p))firstByPassage.set(p,c);
     }
     const prompt=node('option','Chọn một bài Reading');prompt.value='';jump.append(prompt);
     for(const [p,c] of firstByPassage){const option=node('option',p);option.value=c.id;jump.append(option);}
-    const activeCard=session?.queue[session.i]??d.cards[resumeIndex(d)];
+    const activeCard=session?.queue[session.i]??pool.cards[resumeIndex(pool)];
     jump.value=firstByPassage.get(cambridgePassages.get(activeCard?.id))?.id??'';
     jump.addEventListener('change',()=>{
       if(!jump.value)return;
-      session.queue=[...d.cards];session.i=session.queue.findIndex(c=>c.id===jump.value);session.flip=false;render();$('flip').focus();
+      session.queue=pool.cards;session.i=session.queue.findIndex(c=>c.id===jump.value);session.flip=false;render();$('flip').focus();
     });
     const control=node('div',undefined,'passage-jump');control.append(label,jump);main.append(control);
   }
-  if(mode==='list'){list(d);return;}
+  if(mode==='list'){browse(d);return;}
+  if(['review','learn','mistakes','context','listen'].includes(mode))studySettings(d);
   if(!session){
-    let cards=d.cards;
-    if(mode==='review')cards=cards.filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+    let cards=pool.cards;
+    if(mode==='review')cards=E.schedule(db,cards);
     if(mode==='mistakes')cards=cards.filter(c=>c.miss>0||c.star).sort((a,b)=>b.miss-a.miss);
     if(mode==='context')cards=cards.filter(E.cloze);
-    if(mode==='learn')cards=E.learningPriority(cards);
-    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:mode==='cards'&&isCambridge?resumeIndex(d):0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
+    if((quizModes.includes(mode)&&mode!=='test')||mode==='mistakes')cards=E.schedule(db,cards);
+    session={queue:mode==='test'||mode==='match'?E.shuffle(cards):[...cards],i:mode==='cards'?resumeIndex(pool):0,flip:false,reverse:false,feedback:null,score:0,wrong:new Set(),retries:new Map()};
   }
   if(mode==='match'){match(d);return;}
-  if(!session.queue.length){main.append(node('p',mode==='review'?'Chưa có thẻ đến hạn.':mode==='mistakes'?'Chưa có lỗi hoặc thẻ được đánh dấu.':mode==='context'?'Thêm câu ví dụ có chứa nguyên cụm ở mặt sau để luyện điền cụm từ.':'Bộ này chưa có thẻ.','sheet'));return;}
+  if(!session.queue.length){
+    main.append(node('p',!d.cards.length?'Bộ này chưa có thẻ.':!pool.cards.length?'Các thẻ đang treo hoặc ẩn. Mở Danh sách để chọn Mở lại.':'Không còn thẻ phù hợp trong giới hạn hôm nay.','sheet'));return;
+  }
   if(session.i>=session.queue.length){summary();return;}
-  if(quizModes.includes(mode)){quiz(d);return;}
+  if(quizModes.includes(mode)){quiz(pool);return;}
   flash(d);
 }
 function progress(host,value,max,label){
   const p=node('progress');p.max=Math.max(1,max);p.value=value;p.setAttribute('aria-label',label);host.append(p);
 }
 function today(){
-  const cards=db.decks.flatMap(d=>d.cards),now=Date.now(), due=cards.filter(c=>c.due<=now),seen=cards.filter(c=>c.seen>0);
+  const cards=db.decks.flatMap(d=>d.cards),now=Date.now(), due=E.schedule(db,cards,now),seen=cards.filter(c=>c.seen>0);
   main.append(node('h1','Ôn hôm nay'),node('p',`${due.length} thẻ có thể ôn · ${seen.length}/${cards.length} thẻ đã luyện`));
   progress(main,seen.length,cards.length,'Số thẻ đã luyện trên toàn thư viện');
-  if(!session)session={queue:E.learningPriority(due,now),i:0,flip:false,reverse:false};
+  studySettings();
+  if(!session)session={queue:due,i:0,flip:false,reverse:false};
   const s=session;
-  if(!s.queue.length){main.append(node('p','Không còn thẻ đến hạn. Thẻ mới xuất hiện khi tạo hoặc nhập bộ.'));return;}
+  if(!s.queue.length){main.append(node('p','Không còn thẻ đến hạn trong giới hạn hôm nay.'));return;}
   if(s.i>=s.queue.length){main.append(node('h2','Hoàn thành lượt ôn'),button('Kiểm tra lịch ôn',()=>go('today',null)));return;}
   progress(main,s.i,s.queue.length,'Tiến độ lượt ôn hôm nay');flash(null);
 }
@@ -415,7 +458,8 @@ function statsPage(){
   const retention=recent.length?Math.round(good/recent.length*100):null;
   const counts=new Map();
   for(const [t] of log){const k=dayKey(t);counts.set(k,(counts.get(k)??0)+1);}
-  const due=cards.filter(c=>c.due<=now).length,fresh=cards.filter(c=>c.seen===0).length;
+  const due=cards.filter(c=>E.active(c)&&c.seen&&c.due<=now).length,fresh=cards.filter(c=>E.active(c)&&!c.seen).length;
+  const timed=recent.filter(r=>Number.isFinite(r[4]));
   const mature=cards.filter(c=>c.memory?.state===2&&c.interval>=21).length;
   let streak=0;
   for(let i=0;i<365;i++){
@@ -429,7 +473,8 @@ function statsPage(){
   const grid=node('div',undefined,'stats-grid');
   const tile=(label,value,note)=>{const el=node('div',undefined,'stat-tile');el.append(node('small',label),node('strong',String(value)),note?node('small',note):'');return el;};
   grid.append(
-    tile('Đến hạn hôm nay',due,'thẻ cần ôn'),
+    tile('Đã đến hạn',due,'trước giới hạn ngày'),
+    tile('Thời gian mỗi thẻ',timed.length?`${(timed.reduce((n,r)=>n+r[4],0)/timed.length/1000).toFixed(1)} s`:'—','30 ngày · tối đa 60 s/lượt'),
     tile('Tỉ lệ nhớ 30 ngày',retention===null?'—':`${retention}%`,retention===null?'chưa có dữ liệu':'Nhớ + Dễ trên tổng lượt'),
     tile('Chuỗi ngày học',streak,streak?'ngày liên tiếp':'chưa bắt đầu'),
     tile('Thẻ mới',fresh,`${mature} thẻ đã thuộc`)
@@ -449,7 +494,11 @@ function statsPage(){
   const fc=node('section',undefined,'sheet flow');
   fc.append(node('h2','7 ngày tới'),node('p','Số thẻ đến hạn theo từng ngày, gồm cả thẻ quá hạn.','muted'));
   const buckets=Array(7).fill(0);
-  for(const c of cards){const idx=Math.floor((Math.max(c.due??0,now)-startTime)/day);if(idx>=0&&idx<7)buckets[idx]++;}
+  const ends=buckets.map((_,i)=>E.midnight(i+1,now));
+  for(const c of cards)if(c.seen&&!c.suspended){
+    const idx=ends.findIndex(end=>Math.max(c.due,c.buried||0)<end);
+    if(idx>=0)buckets[idx]++;
+  }
   const max=Math.max(1,...buckets);
   const chart=node('div',undefined,'forecast');
   buckets.forEach((n,i)=>{
@@ -464,14 +513,14 @@ function statsPage(){
     const ul=node('ul',undefined,'entries');
     for(const d of decks){
       const li=node('li');
-      li.append(node('strong',d.title),node('p',`${d.cards.length} thẻ · ${d.cards.filter(c=>c.due<=now).length} đến hạn · ${d.cards.filter(c=>c.seen>0).length} đã luyện`));
+      li.append(node('strong',d.title),node('p',`${d.cards.length} thẻ · ${d.cards.filter(c=>E.active(c)&&c.seen&&c.due<=now).length} đến hạn · ${d.cards.filter(c=>c.seen>0).length} đã luyện`));
       ul.append(li);
     }
     sec.append(ul);main.append(sec);
   }
 }
 function testSetup(){
-  const d=current();main.append(node('h1','Thiết lập bài Test'));
+  const d={cards:available(current())};main.append(node('h1','Thiết lập bài Test'));
   if(!d?.cards.length){main.append(node('p','Bộ này chưa có thẻ.'),button('Quay lại',()=>go('cards')));return;}
   const form=node('form',undefined,'sheet flow');
   const count=field(form,'Số câu',String(Math.min(20,d.cards.length)),false,true);
@@ -487,7 +536,8 @@ function testSetup(){
 }
 function flash(d){
   const s=session,c=s.queue[s.i];
-  const englishFirst=cambridgePassages.has(c.id)||cambridgeOrder.has(d?.id);
+  clock(c);
+  const englishFirst=!c.template&&(cambridgePassages.has(c.id)||cambridgeOrder.has(d?.id));
   const back=(s.flip!==s.reverse)!==englishFirst;
   if(mode==='cards')remember(d,c);
   const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
@@ -514,7 +564,9 @@ function flash(d){
   const passage=cambridgePassages.get(c.id)??c.passage;
   if(passage)stage.append(node('small',passage,'muted'));
   const read=c.media?.some(a=>a.kind==='audio')?'Đọc bằng giọng máy':'Đọc cụm tiếng Anh';
-  const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>{snapshot(c.star?'Bỏ đánh dấu':'Đánh dấu');c.star=!c.star;persist();render();$('flip').focus();}));tools.classList.add('card-tools');stage.append(tools);
+  const tools=row(button(read,()=>speech(c.back)),button(c.star?'Bỏ đánh dấu':'Đánh dấu',()=>cardAction('f')),
+    button('Treo thẻ',()=>cardAction('s')),button('Ẩn đến mai',()=>cardAction('b')),button('Sửa thẻ',()=>cardAction('e')));
+  tools.classList.add('card-tools');stage.append(tools);
   main.append(stage);
   const counter=node('span',`${s.i+1} / ${s.queue.length}`,'card-counter');
   if(mode==='cards'){
@@ -526,7 +578,7 @@ function flash(d){
     );
     controls.classList.add('card-controls');main.append(controls);
     const meter=node('div',undefined,'deck-position');progress(meter,s.i+1,s.queue.length,'Vị trí trong bộ thẻ');
-    meter.append(node('small','← → chuyển thẻ · Space lật thẻ khi thẻ có tiêu điểm','key-hint'));main.append(meter);
+    meter.append(node('small','← → chuyển · Space lật · E sửa · F sao · S treo · B ẩn · U hoàn tác','key-hint'));main.append(meter);
   }else{
     main.append(counter);
     const now=Date.now();
@@ -540,16 +592,23 @@ function flash(d){
       }
       return b;
     }));
-    main.append(grades,node('small','Lật thẻ trước khi tự chấm.'));
+    main.append(grades,node('small','Space lật · 1–4 chấm · E sửa · F sao · S treo · B ẩn · U hoàn tác'));
   }
   if((englishFirst?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
 function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
 function mark(c,i){
-  snapshot('Chấm điểm');
+  snapshot('Chấm điểm',c);
+  const kind=c.seen?'review':'fresh';
   Object.assign(c,E.rate(c,i));
   const log=Array.isArray(db.reviews)?db.reviews:[];
-  log.push([Date.now(),i]);
+  log.push([Date.now(),i,owner(c).id,c.id,Math.min(60000,Math.round(performance.now()-started)),kind]);
+  clockCard=null;
+  if(i===0&&c.miss%8===0){
+    c.tags=E.tags(['leech',...c.tags??[]]);c.suspended=true;
+    notify('Đã treo thẻ sau 8 lần quên. Tìm tag:leech trong Duyệt thẻ để mở lại.');
+    session.queue=session.queue.filter((x,j)=>x!==c||j<=session.i);
+  }
   db.reviews=log.slice(-20000);
   persist();
 }
@@ -561,6 +620,7 @@ function gradeCurrent(i){
 }
 function quiz(d){
   const s=session,c=s.queue[s.i], isContext=mode==='context', listening=mode==='listen';
+  clock(c);
   const type=s.testType??'mixed';
   const opts=!isContext&&!listening&&type!=='write'&&(type!=='mixed'||s.i%2===0)?(s.opts??=E.options(c,d.cards)):[];
   const box=node('section',undefined,'sheet flow');
@@ -579,7 +639,9 @@ function quiz(d){
     if(hit)s.score++;else{
       s.wrong.add(c);
       const n=s.retries.get(c.id)??0;
-      if(mode==='learn'&&n<2){s.retries.set(c.id,n+1);s.queue.push(c);}
+      if(mode==='learn'&&n<2&&E.active(c)&&s.queue.slice(s.i+1).filter(x=>x.seen).length<E.remaining(db).review){
+        s.retries.set(c.id,n+1);s.queue.push(c);
+      }
     }
     s.feedback={value,hit};render();$('continue').focus();
   };
@@ -618,7 +680,12 @@ function summary(){
   main.append(node('h2','Hoàn thành lượt học'));
   if(quizModes.includes(mode)){
     main.append(node('p',`Đúng ${s.score} / ${s.i} lượt trả lời. ${s.wrong.size} thẻ từng trả lời sai.`));
-    if(s.wrong.size)main.append(button('Làm lại thẻ vừa sai',()=>{const cards=[...s.wrong],type=s.testType;go(mode);session.queue=cards;session.testType=type;render();main.focus();}));
+    if(s.wrong.size)main.append(button('Làm lại thẻ vừa sai',()=>{
+      const cards=[...s.wrong].filter(c=>E.active(c)),type=s.testType;
+      if(mode!=='test')cards.splice(Math.max(0,E.remaining(db).review));
+      if(!cards.length)return notify('Đã đủ lượt ôn hoặc thẻ đang treo.');
+      go(mode);session.queue=cards;session.testType=type;render();main.focus();
+    }));
   }
   main.append(button('Bắt đầu lại',()=>go(mode==='test'?'test-setup':mode),'primary'));
 }
@@ -638,11 +705,6 @@ function match(){
   }
   const message=node('p',`${s.done.size}/${s.pairs.length} cặp. ${s.msg}`);message.setAttribute('role','status');
   main.append(node('p','Chọn mặt trước ở cột trái, rồi chọn nghĩa hoặc cụm tương ứng ở cột phải.'),message,cols);
-}
-function list(d){
-  const l=node('ol',undefined,'entries');
-  for(const c of d.cards){const li=node('li');li.append(node('strong',c.front),node('p',c.back));showMedia(c,li);li.append(button('Sửa thẻ',()=>openEditor(d,c)));l.append(li);}
-  main.append(row(button('Thêm thẻ',()=>openEditor(d,{}),'primary'),button('Tạo từ đoạn đọc',()=>go('extract')),button('Xuất CSV',()=>download(filename(d.title)+'.csv','\uFEFF'+E.toCSV(d.cards),'text/csv;charset=utf-8')),button('Chia sẻ tệp bộ thẻ',()=>download(filename(d.title)+'.json',JSON.stringify({kind:'recall-deck',deck:E.publicDeck(d)},null,2)))),l);
 }
 function extractor(){
   const d=current(), box=node('section',undefined,'sheet flow');
@@ -689,10 +751,11 @@ function field(f,name,value,area=false,required=false){
 function editor(){
   const d=editDeck,c=editCard,f=node('form',undefined,'sheet flow');
   main.append(node('h1',c?(c.id?'Sửa thẻ':'Thêm thẻ'):d?'Chỉnh sửa bộ thẻ':'Tạo bộ thẻ'));
-  let fields,title,topic;
+  let fields,title,topic,note;
   if(c){
+    note=noteEditor(f,d,c);
     fields={};for(const [k,label] of Object.entries({front:'Mặt trước',back:'Mặt sau',context:'Câu ví dụ / ghi chú',alts:'Đáp án tương đương (ngăn bằng |)',source:'URL nguồn (https://...)',image:'URL ảnh (https://...)'}))fields[k]=field(f,label,c[k],['front','back','context'].includes(k),['front','back'].includes(k));
-    fields.source.type=fields.image.type='url';
+    note.setup(fields);fields.source.type=fields.image.type='url';
     const meaning=node('p',undefined,'muted');meaning.setAttribute('role','status');
     f.append(row(button('Tra từ trong kho',()=>{
       const query=fields.back.value.trim().toLowerCase();
@@ -707,15 +770,13 @@ function editor(){
   }
   const save=node('button','Lưu','primary'),controls=row(save,button('Hủy',()=>go(c?'list':'cards')));
   if(d&&!c)controls.append(button('Xóa bộ',()=>{deleteId=d.id;$('delete-dialog').showModal();},'danger'));
-  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;snapshot('Xóa thẻ');d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())removeUnusedMedia([c]);go('list');},'danger');controls.append(remove);}
+  if(c?.id){const remove=button('Xóa thẻ',()=>{if(!window.confirm('Xóa thẻ này và tiến độ của thẻ?'))return;snapshot('Xóa thẻ');d.cards=d.cards.filter(x=>x.id!==c.id);if(persist())undoStack.at(-1).removed=[c];go('list');},'danger');controls.append(remove);}
   const error=node('p',undefined,'bad');error.setAttribute('role','alert');f.append(error,controls);main.append(f);
   f.addEventListener('submit',e=>{
     e.preventDefault();try{
       if(c){
         const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
-        const card=E.deck({title:'x',cards:[{...c,...data}]},true).cards[0];
-        if((data.source&&!card.source)||(data.image&&!card.image))throw Error('Chỉ hỗ trợ đường dẫn http hoặc https.');
-        if(c.id){snapshot('Sửa thẻ');if(c.front!==card.front||c.back!==card.back)Object.assign(card,{due:0,interval:0,seen:0,miss:0,memory:null});Object.assign(c,card);}else{if(d.cards.length>=5000)throw Error('Bộ đã đủ 5.000 thẻ.');snapshot('Thêm thẻ');d.cards.push(card);}
+        if(!note.save(data))return;
         persist();go('list');
       }else{
         if(!d&&db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');
@@ -799,6 +860,9 @@ $('library-toggle').addEventListener('click',()=>setLibrary($('library-toggle').
 $('references').addEventListener('click',()=>go('references',null));
 $('today').addEventListener('click',()=>go('today',null));
 $('stats').addEventListener('click',()=>go('stats',null));
+for(const [id,label] of [['browser','Duyệt thẻ'],['sync','Đồng bộ']]){
+  const b=button(label,()=>go(id,null));b.id=id;$('references').before(b);
+}
 $('undo').addEventListener('click',undo);
 $('anki').hidden=!ankiEnabled;
 $('anki').addEventListener('click',()=>{$('search').value='';go('anki',null);});
@@ -810,9 +874,9 @@ $('restore').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
-    if(f.size>10_000_000)throw Error('Tệp tối đa 10 MB.');
+    if(f.size>50_000_000)throw Error('Tệp tối đa 50 MB.');
     const x=JSON.parse(await f.text());
-    if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);db.decks.unshift(d);persist();go('cards',d.id);return;}
+    if(x?.kind==='recall-deck'){if(db.decks.length>=500)throw Error('Thư viện đã đủ 500 bộ.');const d=E.deck(x.deck);snapshot('Nhập bộ thẻ');db.decks.unshift(d);persist();go('cards',d.id);return;}
     const incoming=E.library(x);if(!window.confirm('Thay thế thư viện và tiến độ trên trình duyệt này bằng bản sao lưu?'))return;
     snapshot('Khôi phục bản sao lưu');
     E.installCatalog(incoming,catalog);
@@ -822,25 +886,25 @@ $('file').addEventListener('change',async e=>{
 });
 $('delete-dialog').addEventListener('close',()=>{
   const dialog=$('delete-dialog'),value=dialog.returnValue;dialog.returnValue='';
-  if(value==='delete'){snapshot('Xóa bộ thẻ');const removed=db.decks.find(d=>d.id===deleteId);db.decks=db.decks.filter(d=>d.id!==deleteId);if(persist()&&removed)removeUnusedMedia(removed.cards);go('cards',featured()?.id??db.decks[0]?.id??null);}deleteId=null;
+  if(value==='delete'){snapshot('Xóa bộ thẻ');const removed=db.decks.find(d=>d.id===deleteId);db.decks=db.decks.filter(d=>d.id!==deleteId);if(persist()&&removed)undoStack.at(-1).removed=removed.cards;go('cards',featured()?.id??db.decks[0]?.id??null);}deleteId=null;
 });
 const isTyping=t=>t instanceof HTMLElement&&(t.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t.tagName));
 document.addEventListener('keydown',e=>{
-  if($('delete-dialog').open)return;
+  if($('delete-dialog').open||e.isComposing||e.repeat)return;
   const typing=isTyping(e.target);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'){
     if(typing)return;
     e.preventDefault();undo();return;
   }
-  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented||typing||!session?.queue.length)return;
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented||typing)return;
+  if(e.key.toLowerCase()==='u'&&undoStack.length){e.preventDefault();undo();return;}
+  if(!session?.queue.length)return;
   const s=session;
+  if($('flip')&&['s','f','b','e'].includes(e.key.toLowerCase())){e.preventDefault();cardAction(e.key.toLowerCase());return;}
+  if($('flip')&&e.target===document.body&&[' ','Enter'].includes(e.key)){e.preventDefault();$('flip').click();return;}
   if(mode==='cards'){
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);return;}
     if((e.key===' '||e.key==='Enter')&&e.target===main){e.preventDefault();s.flip=!s.flip;render();$('flip')?.focus();return;}
-    const c=s.queue[s.i];
-    if(!c)return;
-    if(e.key.toLowerCase()==='s'){e.preventDefault();snapshot(c.star?'Bỏ đánh dấu':'Đánh dấu');c.star=!c.star;persist();render();$('flip')?.focus();return;}
-    if(e.key.toLowerCase()==='e'){e.preventDefault();openEditor(current(),c);return;}
   }else if(mode==='review'||mode==='mistakes'||mode==='today'){
     if((e.key===' '||e.key==='Enter')&&e.target===main&&!s.flip){e.preventDefault();s.flip=true;render();$('flip')?.focus();return;}
     if(s.flip&&['1','2','3','4'].includes(e.key)){e.preventDefault();gradeCurrent(Number(e.key)-1);return;}

@@ -69,7 +69,15 @@ h1{font:800 clamp(1.65rem,1.2rem + 1.6vw,2.65rem)/1.12 "Segoe UI",system-ui,sans
 .study-card{border:1px solid var(--line);border-radius:1.15rem;min-height:clamp(230px,42dvh,390px);padding:75px clamp(16px,4vw,42px) 44px;box-shadow:0 5px 0 #e5e8f6}
 .study-card:hover{border-color:#aeb6f3}
 .study-card strong{font:650 clamp(1.45rem,1.05rem + 1.55vw,2.65rem)/1.18 "Segoe UI",system-ui,sans-serif}
-.card-tools{position:absolute;inset:12px 12px auto;justify-content:space-between}
+.card-tools{position:static;justify-content:center;margin-block:10px}
+.study-settings,search.sheet{display:block;margin-block:1rem}
+.study-settings summary{cursor:pointer;color:var(--accent);font-weight:600}
+.study-settings form{margin-top:1rem}
+.entries label{display:flex;align-items:center;gap:.75rem;min-height:48px;cursor:pointer}
+.entries input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--accent)}
+.entries li>button{display:block;margin-top:.5rem}
+.flow[hidden],label[hidden]{display:none}
+search.sheet button,.study-settings button{min-height:48px}
 .card-tools button,.card-controls button{font-size:.9rem}
 .card-controls{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:14px 0;align-items:center}
 .card-controls>button:first-child{justify-self:start}

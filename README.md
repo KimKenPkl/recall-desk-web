@@ -4,6 +4,20 @@
 
 Trang web học thẻ tiếng Anh chạy trên GitHub Pages, không cần tài khoản.
 
+## Ôn và quản lý thẻ
+
+- Trong **Ôn hôm nay → Giới hạn mỗi ngày**, chọn số thẻ mới và lượt ôn chung cho thư viện (mặc định 20 và 200). Giới hạn đặt lại lúc nửa đêm theo giờ máy. **Ôn thêm 10 thẻ** cho phép học vượt giới hạn và vẫn cập nhật FSRS. Lật thẻ tự do và Test không chấm FSRS.
+- Khi ôn: Space lật, 1–4 chấm, E sửa, F đánh dấu sao, S treo, B ẩn đến mai, U hoặc Ctrl+Z hoàn tác trong phiên. Mỗi 8 lần quên, thẻ được treo và gắn `leech`. Vào **Duyệt thẻ**, tìm `tag:leech`, chọn thẻ rồi **Mở lại**.
+- **Danh sách → Thêm thẻ**: chọn một chiều, hai chiều hoặc Cloze. Ví dụ `{{c1::Water::Chất}} boils at {{c2::100}} °C.` sinh hai thẻ có lịch riêng. Chỉnh sửa ghi chú liên kết sẽ cập nhật các thẻ cùng nhóm.
+- **Duyệt thẻ** tìm toàn thư viện. **Danh sách** chỉ tìm trong bộ đang mở. Dùng `tag:ielts`, `is:due`, `is:new`, `is:buried`, `is:suspended`, `is:starred`, `rated:7:1` (Quên trong 7 ngày qua), `-tag:leech`. Các điều kiện cách nhau bằng khoảng trắng phải cùng thỏa. Tìm và thay áp dụng cho hai mặt thẻ đơn, giữ lịch. Lịch sử lưu tối đa 20.000 lượt; thời gian và `rated:` theo thẻ tính từ bản v20.
+- **Danh sách → Xuất .apkg** đóng gói từng thẻ thành một thẻ Anki cơ bản, giữ nhãn và media Anki có trên máy. Mẫu và lịch ôn riêng của Recall Desk cần sao lưu JSON. Dùng sql.js 1.13.0, fflate 0.8.4 và cơ sở dữ liệu mẫu rỗng tạo bằng genanki 0.13.1.
+
+## Đồng bộ WebDAV
+
+Trên máy đầu tiên, mở **Đồng bộ**, nhập URL HTTPS riêng đến một tệp `.json` mới cùng tài khoản và mật khẩu ứng dụng rồi tạo tệp. Trên máy thứ hai, dùng cùng URL và chọn **Nhận bản máy chủ**. Bấm **Đồng bộ ngay** trước và sau khi học. Mật khẩu không được ghi vào thư viện.
+
+Đồng bộ toàn thư viện (tối đa 50 MB), không chuyển tệp media. Nếu hai bên cùng thay đổi, sao lưu trước khi chọn bản giữ lại; không tự gộp. Máy chủ cần cho phép CORS từ trang Recall Desk, GET/PUT/OPTIONS, Authorization, Content-Type, If-Match và If-None-Match, đồng thời trả về ETag mạnh và `Access-Control-Expose-Headers: ETag`. Chỉ dùng tệp riêng có kiểm soát truy cập.
+
 ## Cambridge IELTS 20
 
 Bộ mặc định có **769 thẻ từ vựng tuyển chọn trong 12 bài Reading của 4 test Academic**. Mỗi thẻ có nghĩa tiếng Việt, từ hoặc cụm tiếng Anh và phiên âm IPA. Người đóng góp: **Nguyễn Bảo Ngọc**.
@@ -35,6 +49,7 @@ node --test
 python tests/make-anki-fixtures.py path/to/fixture-directory
 python tests/anki-browser.py path/to/deck.apkg
 python tests/capture-browser.py
+python tests/study-browser.py
 ```
 
 Bài kiểm thử trình duyệt cần Python Playwright và Chromium. Tạo dữ liệu kiểm thử với Python 3.14 trở lên; dùng cả `legacy-fixture.apkg` và `modern-fixture.apkg` để kiểm tra hai định dạng. Không đưa các gói Anki cá nhân vào repository.

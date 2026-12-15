@@ -16,6 +16,7 @@
   const answers=c=>[c.back,...c.alts.split('|')].filter(Boolean);
   const correct=(str,c)=>Boolean(normalize(str))&&answers(c).some(a=>normalize(str)===normalize(a));
   function cloze(c){
+    if(c.template==='cloze')return c.front;
     if(!c.context||!c.back)return '';
     const literal=c.back.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const pattern=new RegExp(`(?<![\\p{L}\\p{N}_])(?:${literal})(?![\\p{L}\\p{N}_])`,'giu');
@@ -31,10 +32,52 @@
     const context=(sentence??passage.slice(Math.max(0,start-120),end+120)).trim();
     return {back,context,front:''};
   }
+  function tags(raw){
+    return [...new Set((Array.isArray(raw)?raw:[raw]).map(t=>text(t)).join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean).map(t=>t.slice(0,64)))].slice(0,64);
+  }
+  function active(c,now=Date.now()){return !c.suspended&&!(c.buried>now);}
+  function midnight(offset=0,now=Date.now()){
+    const date=new Date(now);return date.setHours(24*offset,0,0,0);
+  }
+  function remaining(db,now=Date.now()){
+    const start=midnight(0,now),limits=db.limits??{fresh:20,review:200};
+    const left={...limits};
+    for(const [t,,,,,kind] of db.reviews??[])if(t>=start&&t<=now&&(kind==='fresh'||kind==='review'))left[kind]--;
+    return left;
+  }
+  function schedule(db,cards,now=Date.now()){
+    const left=remaining(db,now);
+    return learningPriority(cards.filter(c=>active(c,now)&&c.due<=now),now)
+      .filter(c=>left[c.seen?'review':'fresh']-- > 0);
+  }
+  function noteCards(type,front,back){
+    if(type==='pair')return [{front,back},{front:back,back:front}];
+    if(type!=='cloze')return [{front,back}];
+    const pattern=/\{\{c([1-9]\d{0,2})::([^{}]+?)\}\}/g;
+    const ids=[...new Set([...front.matchAll(pattern)].map(m=>m[1]))];
+    if(!ids.length||ids.length>50||/[{}]/.test(front.replace(pattern,'')))throw Error('Nhập 1–50 nhóm theo mẫu {{c1::đáp án::gợi ý}}.');
+    return ids.map(group=>{
+      const answers=[];
+      const prompt=front.replace(pattern,(_,n,s)=>{
+        const [answer,hint]=s.split('::');
+        if(!answer.trim())throw Error('Đáp án không được trống.');
+        if(n!==group)return answer;
+        answers.push(answer.trim());return `[${hint||'…'}]`;
+      });
+      return {front:prompt,back:answers.join(' / '),group};
+    });
+  }
   function card(x={},keep=false){
     const stat=Number.isFinite(x.due)&&x.due>=0;
     const media=keep&&Array.isArray(x.media)?x.media.slice(0,32).filter(a=>typeof a?.key==='string'&&/^[\w-]{1,90}\/[\w.-]{1,128}$/.test(a.key)&&['front','back'].includes(a.side)&&['audio','image'].includes(a.kind)).map(({key,side,kind,name})=>({key,side,kind,name:text(name,150)})):[];
-    return {id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),...(text(x.ipa,240)&&{ipa:text(x.ipa,240)}),...(text(x.passage,160)&&{passage:text(x.passage,160)}),...(media.length&&{media}),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
+    const extra={};
+    if(x.tags)extra.tags=tags(x.tags);
+    if(keep&&x.suspended===true)extra.suspended=true;
+    if(keep&&Number.isFinite(x.buried)&&x.buried>0)extra.buried=x.buried;
+    if(['cloze','pair','basic'].includes(x.template)){
+      Object.assign(extra,{template:x.template,noteId:text(x.noteId,90),raw:text(x.raw),group:text(x.group,8)});
+    }
+    return {...extra,id:keep&&text(x.id,90)||id(),front:text(x.front),back:text(x.back),context:text(x.context),alts:text(x.alts),source:safeUrl(x.source),image:safeUrl(x.image),...(text(x.ipa,240)&&{ipa:text(x.ipa,240)}),...(text(x.passage,160)&&{passage:text(x.passage,160)}),...(media.length&&{media}),star:keep&&x.star===true,due:keep&&stat?x.due:0,interval:keep&&Number.isFinite(x.interval)?Math.max(0,x.interval):0,seen:keep&&Number.isSafeInteger(x.seen)&&x.seen>=0?x.seen:0,miss:keep&&Number.isSafeInteger(x.miss)&&x.miss>=0?x.miss:0,memory:keep?readMemory(x.memory):null};
   }
   function deck(x,keep=false){
     if(!x||!text(x.title)||!Array.isArray(x.cards)||x.cards.length>5000)throw Error('Bộ thẻ không hợp lệ hoặc vượt 5.000 thẻ.');
@@ -48,8 +91,11 @@
     if(x?.version!==1||!Array.isArray(x.decks)||x.decks.length>500)throw Error('Không đúng định dạng sao lưu.');
     const seen=new Set();
     const catalog=Array.isArray(x.catalog)?[...new Set(x.catalog.filter(k=>typeof k==='string'&&k.length<=90))].slice(0,100):[];
-    const reviews=Array.isArray(x.reviews)?x.reviews.filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=3).slice(-20000):[];
-    return {version:1,catalog,decks:x.decks.map(d=>{const v=deck(d,true);if(seen.has(v.id))v.id=id();seen.add(v.id);return v;}),...(reviews.length?{reviews}:{})};
+    const reviews=Array.isArray(x.reviews)?x.reviews.filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=3).slice(-20000)
+      .map(([t,r,d,c,ms,kind])=>['fresh','review'].includes(kind)&&Number.isInteger(ms)&&ms>=0&&ms<=60000?[t,r,text(d,90),text(c,90),ms,kind]:[t,r]):[];
+    const {fresh,review}=x.limits??{};
+    const limits=[fresh,review].every(n=>Number.isInteger(n)&&n>=0&&n<=5000)?{fresh,review}:undefined;
+    return {version:1,catalog,...(limits&&{limits}),decks:x.decks.map(d=>{const v=deck(d,true);if(seen.has(v.id))v.id=id();seen.add(v.id);return v;}),...(reviews.length?{reviews}:{})};
   }
   function installCatalog(db,packs){
     const installed=new Set(db.catalog??[]);
@@ -127,7 +173,7 @@
     for(const other of shuffle(cards,random)){const n=normalize(other.back);if(!used.has(n)&&n){used.add(n);distractors.push(other.back);}if(distractors.length===3)break;}
     return distractors.length?shuffle([c.back,...distractors],random):[];
   }
-  const publicDeck=({title,topic,contributor,cards})=>({title,topic,contributor,cards:cards.map(({front,back,context,alts,source,image,ipa,passage})=>({front,back,context,alts,source,image,ipa,passage}))});
+  const publicDeck=({title,topic,contributor,cards})=>({title,topic,contributor,cards:cards.map(({front,back,context,alts,source,image,ipa,passage,tags,template,noteId,raw,group})=>({front,back,context,alts,source,image,ipa,passage,tags,template,noteId,raw,group}))});
   function parseNotes(raw){
     const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
     const cards=[];
@@ -141,6 +187,6 @@
     }
     return cards;
   }
-  const api={key,card,deck,library,parse,parseNotes,toCSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
+  const api={remaining,active,tags,midnight,schedule,noteCards,key,card,deck,library,parse,parseNotes,toCSV,rate,shuffle,options,correct,publicDeck,cloze,extract,installCatalog,learningPriority,skipDuplicates};
   if(typeof module!=='undefined')module.exports=api;else root.Recall=api;
 })(globalThis);
