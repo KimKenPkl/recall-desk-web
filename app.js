@@ -608,7 +608,7 @@ function flash(d){
   if(mode==='cards'){
     for(const child of main.children)child.classList.add('study-chrome');
   }
-  const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;render();$('flip').focus();},'study-card');b.id='flip';
+  const b=button('',()=>{cardMotion='turn';s.flip=!s.flip;refreshFlash();},'study-card');b.id='flip';
   b.dataset.face=back?'answer':'prompt';b.dataset.motion=cardMotion;cardMotion='';
   const faces=node('span',undefined,'card-faces');
   const faceButtonLabel=s.flip?'Lật về mặt đầu':'Lật để xem mặt còn lại';
@@ -630,6 +630,7 @@ function flash(d){
   const stage=node('section',undefined,'flash-stage');
   stage.setAttribute('aria-label',ui('Thẻ đang học'));stage.append(b);
   if(mode==='cards'){
+    stage.classList.add('swipe-stage');
     bindFlashSwipe(b,known=>{
       if(b.isConnected)rememberFlash(c,known);
     });
@@ -683,13 +684,20 @@ function flash(d){
   }
   if((bilingual?s.flip:back)&&(c.context||c.source)){const notes=node('div',undefined,'sheet card-notes');showMedia(c,notes);main.append(notes);}
 }
-function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;render();$('flip').focus();}
+function refreshFlash(){
+  const top=window.scrollY;
+  render();
+  $('flip').focus({preventScroll:true});
+  // Rebuilding main can briefly shrink the page and clamp its scroll position.
+  if(window.scrollY!==top)window.scrollTo({top,behavior:'instant'});
+}
+function move(delta){const s=session,j=s.i+delta;if(j<0||j>=s.queue.length)return;cardMotion=delta>0?'next':'prev';s.i=j;s.flip=false;refreshFlash();}
 function rememberFlash(card,known){
   snapshot('Đánh dấu mức độ nhớ',card);
   recordPractice(card,known);
   persist();
   if(session.i+1<session.queue.length)move(1);
-  else{session.flip=false;render();$('flip').focus();}
+  else{session.flip=false;refreshFlash();}
   notify(known?'Đã thuộc':'Chưa thuộc');
 }
 function bindFlashSwipe(card,markRecall){

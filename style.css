@@ -237,7 +237,8 @@ search.sheet button,.study-settings button{min-height:48px}
 .study-focused .focus-timeline{display:block;grid-column:1/-1;width:100%;max-width:none;height:.65rem;accent-color:var(--accent)}
 @media(max-width:690px){.flash-settings{grid-template-columns:minmax(0,1fr)}}
 .swipe-card{touch-action:pan-y pinch-zoom;transform:translate(var(--drag-x,0px),var(--drag-y,0px)) rotate(var(--drag-angle,0deg))}
-html:has(.swipe-card[data-swipe]){overflow-x:clip}
+/* Clip the moving card locally; changing overflow on html can move the page. */
+.swipe-stage{overflow-x:clip}
 .swipe-badge{display:none;position:absolute;inset-block-start:1rem;z-index:1;padding:.3rem .7rem;border:2px solid currentColor;border-radius:.65rem;font-weight:800;background:var(--paper)}
 .swipe-card[data-swipe=known] .swipe-badge{display:block;inset-inline-start:1rem;color:var(--accent)}
 .swipe-card[data-swipe=learning] .swipe-badge{display:block;inset-inline-end:1rem;color:var(--red)}
