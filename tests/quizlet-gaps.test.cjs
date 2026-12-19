@@ -30,3 +30,16 @@ test('manifest is installable and wired into index/sw', () => {
     assert.ok(sw.includes(`'./${asset}'`),`Missing offline asset: ${asset}`);
   }
 });
+
+test('the Anki reader and its worker dependencies are available offline', () => {
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const importer = read('anki-import.js');
+  const workerURL = importer.match(/new Worker\('(\.\/anki-worker\.js\?v=\d+)'\)/)[1];
+  const sw = read('sw.js');
+  assert.ok(sw.includes(`'${workerURL}'`));
+  assert.ok(fs.statSync(path.join(root, workerURL.split('?')[0])).size > 0);
+  for(const asset of ['vendor/sql-wasm.js', 'vendor/sql-wasm.wasm', 'vendor/fflate.js', 'vendor/fzstd-0.1.1.js']){
+    assert.ok(sw.includes(`'./${asset}'`),`Missing offline worker dependency: ${asset}`);
+    assert.ok(fs.statSync(path.join(root, asset)).size > 0);
+  }
+});

@@ -53,7 +53,7 @@ Mỗi cuốn có 624 thẻ theo 12 bài Reading trong 4 đề Academic (52 thẻ
 
 ## Nhập bộ Anki
 
-Nhập trực tiếp `.apkg` chưa bật trên bản công khai. Hiện có thể nhập văn bản hoặc bảng tính, không kèm ảnh và âm thanh Anki.
+Vào **Thư viện của bạn → Nhập Anki (.apkg)**, chọn tệp, xem trước rồi bấm **Nhập và học ngay**. Tệp được đọc trên thiết bị; ảnh và âm thanh tương thích được giữ lại.
 
 Recall Desk nhập nội dung thẻ, không mang theo lịch ôn, mẫu HTML, CSS hay mã JavaScript của Anki. Tệp sao lưu JSON lưu thẻ và tiến độ nhưng không đóng gói ảnh hoặc âm thanh. Giữ `.apkg` gốc nếu cần nhập lại trên thiết bị khác.
 
@@ -72,4 +72,4 @@ python tests/study-browser.py
 python tests/practice-browser.py
 ```
 
-Bài kiểm thử trình duyệt cần Python Playwright và Chromium. Tạo dữ liệu kiểm thử với Python 3.14 trở lên; dùng cả `legacy-fixture.apkg` và `modern-fixture.apkg` để kiểm tra hai định dạng. Không đưa các gói Anki cá nhân vào repository.
+Bài kiểm thử trình duyệt cần Python Playwright và Chromium. Tạo dữ liệu kiểm thử với Python 3.14 trở lên; dùng cả `legacy-fixture.apkg` và `modern-fixture.apkg` để kiểm tra hai định dạng. Đặt `RECALL_TEST_APK` thành đường dẫn APK để chạy cùng bài kiểm thử với tài nguyên đóng gói trong APK. Chế độ này không thay thế kiểm thử trình chọn tệp trên Android thật. Không đưa các gói Anki cá nhân vào repository.

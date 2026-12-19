@@ -19,6 +19,12 @@ git ls-files -z | while IFS= read -r -d '' file; do
       cp "$file" "$work/assets/web/$file";;
   esac
 done
+for file in anki-worker.js vendor/fzstd-0.1.1.js vendor/fflate.js vendor/sql-wasm.js vendor/sql-wasm.wasm; do
+  if [[ ! -f "$work/assets/web/$file" ]]; then
+    echo "Anki import asset is missing from the bundle: $file. Stage this file before building." >&2
+    exit 1
+  fi
+done
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
 "$tools/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml -A "$work/assets" "$work/res.zip" -o "$work/base.apk"
 javac --release 8 -cp "$jar" -d "$work/classes" android/MainActivity.java

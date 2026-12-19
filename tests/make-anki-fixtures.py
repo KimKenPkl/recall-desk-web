@@ -23,7 +23,7 @@ db.execute("INSERT INTO col VALUES (1, ?, ?)", (
     json.dumps({"1": {"id": 1, "name": "Fixture"}}),
 ))
 db.execute("INSERT INTO notes VALUES (1, 1, ?)", (
-    'hello\x1fxin chào <img src="local.png"> [sound:local.wav]',
+    '<b>hello</b>\x1fxin&nbsp;chào <img src="local.png"> [sound:local.wav]',
 ))
 db.execute("INSERT INTO cards VALUES (1, 1, 1, 0)")
 db.commit()

@@ -1,7 +1,10 @@
-"""Playwright smoke test using user-selected local Anki packages (not checked in)."""
+"""Exercise local Anki packages; RECALL_TEST_APK tests embedded web assets instead."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from mimetypes import guess_type
 from pathlib import Path
+from urllib.parse import urlsplit
+from zipfile import ZipFile
 import os
 import sys
 import threading
@@ -14,40 +17,80 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_args):
         pass
 
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
+
 
 root = Path(__file__).resolve().parents[1]
 url = os.environ.get("RECALL_TEST_URL")
+apk_path = os.environ.get("RECALL_TEST_APK")
+apk = ZipFile(apk_path) if apk_path else None
 server = None
-if not url:
+if apk:
+    url = "https://appassets.androidplatform.net/index.html"
+    native = (root / "android/MainActivity.java").read_text(encoding="utf-8")
+    csp = re.search(r'headers.put\("Content-Security-Policy", "([^"]+)"\)', native)[1]
+elif not url:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/"
 if len(sys.argv) < 2:
     raise SystemExit("Usage: python tests/anki-browser.py file.apkg [file.apkg ...]")
 
+
+def serve_apk(route):
+    path = urlsplit(route.request.url)
+    if path.netloc != "appassets.androidplatform.net":
+        route.abort()
+        return
+    name = path.path.lstrip("/") or "index.html"
+    try:
+        body = apk.read(f"assets/web/{name}")
+    except KeyError:
+        route.fulfill(status=404)
+        return
+    mime = {".js": "application/javascript", ".wasm": "application/wasm"}.get(
+        Path(name).suffix, guess_type(name)[0] or "application/octet-stream")
+    route.fulfill(body=body, content_type=mime, headers={
+        "Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff",
+    })
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
     for index, path in enumerate(map(Path, sys.argv[1:])):
         ctx = browser.new_context(viewport={"width": 390 if index % 2 == 0 else 1366, "height": 900})
+        if apk:
+            ctx.route("**/*", serve_apk)
+            ctx.add_init_script("window.RecallAndroid = {}")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("request", lambda request: errors.append(f"unexpected external request: {request.url}")
+                if urlsplit(request.url).scheme in ("http", "https")
+                and urlsplit(request.url).netloc != urlsplit(url).netloc else None)
         page.goto(url)
         expect(page.locator("main h1")).to_have_text("Cambridge IELTS 20")
         page.locator("#flip").focus()
         page.keyboard.press("ArrowRight")
         expect(page.locator(".card-counter")).to_have_text("2 / 769")
-        page.evaluate("navigator.serviceWorker.ready")
-        page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
-        ctx.set_offline(True)
+        if not apk:
+            page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=20_000)
+            ctx.set_offline(True)
         if index % 2 == 0:
             page.locator("#library-toggle").click()
         page.locator("#collection").click()
-        page.get_by_role("button", name="Nhập Anki (.apkg)", exact=True).click()
+        entry = page.get_by_role("button", name="Nhập Anki (.apkg)", exact=True)
+        expect(entry).to_be_visible(timeout=5_000)
+        entry.click()
         picker = page.get_by_label("Tệp Anki (.apkg)")
         picker.set_input_files({"name": "invalid.apkg", "mimeType": "application/zip", "buffer": b"not an archive"})
-        expect(page.locator("main [role=status]")).to_contain_text(re.compile("ZIP|hợp lệ|định dạng|gói Anki",re.I), timeout=15_000)
-        expect(page.locator("main [role=status]")).not_to_have_text("Đang đọc gói Anki…", timeout=15_000)
+        status = page.locator("main [role=status]")
+        expect(status).to_contain_text(re.compile("ZIP|không hợp lệ|định dạng|không đọc được",re.I), timeout=15_000)
+        expect(status).not_to_have_text("Đang đọc gói Anki…")
         expect(page.get_by_role("button", name="Nhập và học ngay")).to_be_disabled()
         picker.set_input_files(path)
         save = page.get_by_role("button", name="Nhập và học ngay")
@@ -60,7 +103,15 @@ with sync_playwright() as playwright:
         expect(page.locator("main h1")).not_to_have_text("Nhập bộ thẻ Anki", timeout=120_000)
         deck = page.evaluate("JSON.parse(localStorage.getItem('recall-desk-v1')).decks.find(d=>d.topic==='Nhập từ Anki')")
         assert deck and deck["cards"]
-        expected_counts={"Cambridge-IELTS-16-Anh-Viet.apkg":758,"Cambridge-IELTS-17-Anh-Viet.apkg":229}
+        assert page.evaluate("JSON.parse(localStorage.getItem('recall-desk-v1')).decks.some(d=>d.title==='Cambridge IELTS 20')")
+        if path.name.endswith("-fixture.apkg"):
+            first = deck["cards"][0]
+            assert first["front"] == "xin chào" and first["back"] == "hello", first
+        expected_counts = {
+            "Cambridge-IELTS-16-Anh-Viet.apkg": 758,
+            "Cambridge-IELTS-17-Anh-Viet.apkg": 229,
+            "IELTS-500-tu-Anh-Viet.apkg": 539,
+        }
         if path.name in expected_counts:
             assert len(deck["cards"])==expected_counts[path.name]
         assets = {a["key"]: a for c in deck["cards"] for a in c.get("media", [])}
@@ -78,7 +129,7 @@ with sync_playwright() as playwright:
             if asset["side"]=="back":
                 page.locator("#flip").click()
             if kind=="image":
-                page.wait_for_function("Array.from(document.querySelectorAll('.anki-assets img')).some(i=>i.complete&&i.naturalWidth>0)")
+                page.wait_for_function("() => Array.from(document.querySelectorAll('.anki-assets img')).some(i=>i.complete&&i.naturalWidth>0)")
             else:
                 assert page.locator(".anki-assets audio").first.evaluate(
                     """audio=>new Promise((resolve,reject)=>{

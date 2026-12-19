@@ -70,7 +70,7 @@
     confirm.addEventListener('click',()=>{
       if(!worker||!pending?.length||phase!=='read')return;
       phase='save';picker.disabled=true;confirm.disabled=true;
-      status.textContent='Đang lưu ảnh và âm thanh trên thiết bị…';
+      status.textContent=ui('Đang lưu ảnh và âm thanh trên thiết bị…');
       progress.hidden=!allowed.size;progress.max=Math.max(allowed.size,1);progress.value=0;
       worker.postMessage({type:'extract'});
     });

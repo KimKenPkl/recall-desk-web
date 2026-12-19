@@ -33,7 +33,7 @@ const flashDirectionKey='recall-flash-direction';
 let englishPrompt=true;
 try{englishPrompt=localStorage.getItem(flashDirectionKey)!=='vi';}catch{}
 const cambridgeOrder=new Map(cambridge.map((d,i)=>[d.id,i]));
-const ankiEnabled=document.documentElement.dataset.anki==='ready';
+const ankiEnabled=isSecureContext&&typeof Worker==='function'&&typeof indexedDB!=='undefined'&&!!window.RecallAnkiImport;
 const cambridgePassages=new Map(cambridge.flatMap(d=>d.cards.map(c=>[c.id,c.passage])));
 let stopAnki, mediaRender=0;
 let captureDraft=null;

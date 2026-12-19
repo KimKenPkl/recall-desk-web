@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory)][string]$AndroidJar,
   [Parameter(Mandatory)][string]$BuildTools,
   [Parameter(Mandatory)][string]$Java,
-  [Parameter(Mandatory)][string]$CompilerJar,
+  [string]$CompilerJar,
   [Parameter(Mandatory)][string]$Output
 )
 
@@ -11,7 +11,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 if (!$env:RECALL_KEYSTORE -or !$env:RECALL_KEY_PASSWORD) { throw 'Set RECALL_KEYSTORE and RECALL_KEY_PASSWORD.' }
 $AndroidJar = (Resolve-Path $AndroidJar).Path
 $BuildTools = (Resolve-Path $BuildTools).Path
-$CompilerJar = (Resolve-Path $CompilerJar).Path
+if ($CompilerJar) { $CompilerJar = (Resolve-Path $CompilerJar).Path }
 $Output = [IO.Path]::GetFullPath($Output)
 $work = Join-Path ([IO.Path]::GetTempPath()) ("recall-apk-" + [guid]::NewGuid().ToString('N'))
 Push-Location "$PSScriptRoot/.."
@@ -23,9 +23,20 @@ try {
       Copy-Item -LiteralPath $file -Destination "$work/assets/web/$file"
     }
   }
+  foreach ($file in 'anki-worker.js','vendor/fzstd-0.1.1.js','vendor/fflate.js','vendor/sql-wasm.js','vendor/sql-wasm.wasm') {
+    if (!(Test-Path -LiteralPath "$work/assets/web/$file")) {
+      throw "Anki import asset is missing from the bundle: $file. Stage this file before building."
+    }
+  }
   & "$BuildTools/aapt2.exe" compile --dir "$work/res" -o "$work/res.zip"
   & "$BuildTools/aapt2.exe" link -I $AndroidJar --manifest android/AndroidManifest.xml -A "$work/assets" "$work/res.zip" -o "$work/base.apk"
-  & $Java -jar $CompilerJar -8 -proc:none -classpath $AndroidJar -d "$work/classes" android/MainActivity.java
+  if ($CompilerJar) {
+    & $Java -jar $CompilerJar -8 -proc:none -encoding UTF-8 -classpath $AndroidJar -d "$work/classes" android/MainActivity.java
+  } else {
+    $javacName = if ($IsWindows) { 'javac.exe' } else { 'javac' }
+    $javac = Join-Path (Split-Path (Get-Command $Java).Source) $javacName
+    & $javac --release 8 -encoding UTF-8 -proc:none -classpath $AndroidJar -d "$work/classes" android/MainActivity.java
+  }
   python -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2])" "$work/classes" "$work/classes"
   Move-Item "$work/classes.zip" "$work/classes.jar"
   & $Java -cp "$BuildTools/lib/d8.jar" com.android.tools.r8.D8 --lib $AndroidJar --min-api 26 --output "$work/dex" "$work/classes.jar"
