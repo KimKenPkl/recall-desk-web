@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 function scene(bg,emoji,label){
-  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='640' height='400'><rect width='640' height='400' fill='${bg}'/><circle cx='520' cy='70' r='90' fill='#ffffff55'/><circle cx='90' cy='340' r='110' fill='#ffffff44'/><text x='320' y='215' font-size='150' text-anchor='middle'>${emoji}</text><text x='320' y='340' font-family='Arial' font-size='30' font-weight='700' fill='#17324f' text-anchor='middle'>${label}</text></svg>`;
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${bg}'/><stop offset='1' stop-color='#ffffff'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><circle cx='680' cy='80' r='130' fill='#ffffff66'/><circle cx='90' cy='430' r='150' fill='#ffffff55'/><rect x='150' y='55' width='500' height='330' rx='36' fill='#ffffffcc' stroke='#17324f22' stroke-width='3'/><text x='400' y='285' font-size='190' text-anchor='middle'>${emoji}</text><rect x='190' y='405' width='420' height='58' rx='29' fill='#17324f'/><text x='400' y='443' font-family='Arial' font-size='30' font-weight='700' fill='#ffffff' text-anchor='middle'>${label}</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 const rows=[
