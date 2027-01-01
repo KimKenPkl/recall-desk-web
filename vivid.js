@@ -54,5 +54,17 @@ const pack2={id:'recall-vivid-academic-v1',title:'IELTS Vivid: Academic Words',t
   vivid:{pos:r[3],definition:r[4],example:r[5],exampleVi:r[6],synonyms:r[7],antonyms:r[8],image:scene(r[9],r[10],r[11])}
 }))};
 
-if(typeof module!=='undefined')module.exports=[pack,pack2];else root.RecallVivid=[pack,pack2];
+
+// NAWL 1.2 (CC BY-SA 4.0, see NAWL-NOTICE.txt) converted to vivid cards at load time.
+const nawlPacks=(root.RecallVocabulary||[]).filter(d=>d.id.startsWith('recall-nawl12'));
+const palette=['#dff3ff','#fff0d6','#e8e2ff','#ffe3e3','#dcf7e8','#e0f2f1','#f3e8ff','#e3f2fd'];
+const icons=['📚','🔍','💡','🌍','📈','🧩','🎯','🌱','🏙️','🔬','💬','⭐'];
+function hash(t){let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
+const nawlVivid=nawlPacks.map(d=>({id:d.id+'-vivid',title:d.title.replace('NAWL 1.2','NAWL Vivid'),topic:'Academic vocabulary · CC BY-SA 4.0',cards:d.cards.map(c=>{
+  const h=hash(c.back);
+  return {id:c.id+'-vivid',front:c.front,back:c.back,context:'',ipa:'',
+    vivid:{pos:'',definition:c.front,example:'',exampleVi:'',synonyms:'NAWL 1.2 · CC BY-SA 4.0',antonyms:'—',image:scene(palette[h%palette.length],icons[h%icons.length],c.back)}};
+})}));
+
+if(typeof module!=='undefined')module.exports=[pack,pack2,...nawlVivid];else root.RecallVivid=[pack,pack2,...nawlVivid];
 })(globalThis);
