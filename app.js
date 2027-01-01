@@ -621,11 +621,11 @@ function flash(d){
     else if(answer&&(c.ipa||c.media?.length))face.lang='en';
     const label=bilingual?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
     body.append(node('small',label,'face-tag'),face);
-    if(c.vivid&&answer){
+    if(c.vivid){
       const img=node('img',undefined,'vivid-img');img.src=c.vivid.image;img.alt='Hình minh họa: '+c.back;body.append(img);
       body.append(node('small',c.vivid.pos+(c.ipa?' — '+c.ipa:''),'face-ipa'));
-      body.append(node('span',c.vivid.definition,'vivid-def'));
-      body.append(node('small','Synonyms: '+c.vivid.synonyms+' | Antonym: '+c.vivid.antonyms,'vivid-syn'));
+      if(answer)body.append(node('span',c.vivid.definition,'vivid-def'));
+      if(answer)body.append(node('small','Synonyms: '+c.vivid.synonyms+' | Antonym: '+c.vivid.antonyms,'vivid-syn'));
     }
     if(c.vivid&&!answer){
       body.append(node('span',c.vivid.example,'vivid-example'));
