@@ -27,7 +27,7 @@ if(androidFiles)document.documentElement.dataset.android='';
   });
 }
 const cambridge=[RecallCambridge20,RecallCambridge21,RecallCambridge19,RecallCambridge18];
-const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary,RecallVivid];
+const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary,...RecallVivid];
 const vocabularyDecks=new Set(catalog.map(d=>d.id));
 const flashDirectionKey='recall-flash-direction';
 let englishPrompt=true;
