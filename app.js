@@ -27,7 +27,7 @@ if(androidFiles)document.documentElement.dataset.android='';
   });
 }
 const cambridge=[RecallCambridge20,RecallCambridge21,RecallCambridge19,RecallCambridge18];
-const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary];
+const featuredId=RecallCambridge20.id, catalog=[...cambridge,...RecallVocabulary,RecallVivid];
 const vocabularyDecks=new Set(catalog.map(d=>d.id));
 const flashDirectionKey='recall-flash-direction';
 let englishPrompt=true;
@@ -621,7 +621,17 @@ function flash(d){
     else if(answer&&(c.ipa||c.media?.length))face.lang='en';
     const label=bilingual?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
     body.append(node('small',label,'face-tag'),face);
-    if(answer&&c.ipa)body.append(node('small',c.ipa,'face-ipa'));
+    if(c.vivid&&answer){
+      const img=node('img',undefined,'vivid-img');img.src=c.vivid.image;img.alt='Hình minh họa: '+c.back;body.append(img);
+      body.append(node('small',c.vivid.pos+(c.ipa?' — '+c.ipa:''),'face-ipa'));
+      body.append(node('span',c.vivid.definition,'vivid-def'));
+      body.append(node('small','Synonyms: '+c.vivid.synonyms+' | Antonym: '+c.vivid.antonyms,'vivid-syn'));
+    }
+    if(c.vivid&&!answer){
+      body.append(node('span',c.vivid.example,'vivid-example'));
+      body.append(node('small','('+c.vivid.exampleVi+')','vivid-example-vi'));
+    }
+    if(answer&&c.ipa&&!c.vivid)body.append(node('small',c.ipa,'face-ipa'));
     body.append(node('small',faceButtonLabel,'face-flip'));
     faces.append(body);
   }
