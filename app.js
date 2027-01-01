@@ -620,16 +620,13 @@ function flash(d){
     if(bilingual)face.lang=answer?'en':'vi';
     else if(answer&&(c.ipa||c.media?.length))face.lang='en';
     const label=bilingual?(answer?'TIẾNG ANH':'NGHĨA TIẾNG VIỆT'):(answer?'ĐÁP ÁN':'GỢI NHỚ');
+    if(c.vivid){const img=node('img',undefined,'vivid-img');img.src=c.vivid.image;img.alt='Hình minh họa: '+c.back;body.append(img);}
     body.append(node('small',label,'face-tag'),face);
     if(c.vivid){
-      const img=node('img',undefined,'vivid-img');img.src=c.vivid.image;img.alt='Hình minh họa: '+c.back;body.append(img);
-      body.append(node('small',c.vivid.pos+(c.ipa?' — '+c.ipa:''),'face-ipa'));
-      if(answer)body.append(node('span',c.vivid.definition,'vivid-def'));
-      if(answer)body.append(node('small','Synonyms: '+c.vivid.synonyms+' | Antonym: '+c.vivid.antonyms,'vivid-syn'));
-    }
-    if(c.vivid&&!answer){
-      body.append(node('span',c.vivid.example,'vivid-example'));
-      body.append(node('small','('+c.vivid.exampleVi+')','vivid-example-vi'));
+      body.append(node('small',(c.ipa?c.ipa+' · ':'')+c.vivid.pos,'face-ipa'));
+      if(answer&&c.vivid.definition)body.append(node('span',c.vivid.definition,'vivid-def'));
+      if(c.vivid.example){body.append(node('span','• '+c.vivid.example,'vivid-example'));if(c.vivid.exampleVi)body.append(node('small','('+c.vivid.exampleVi+')','vivid-example-vi'));}
+      if(answer&&c.vivid.synonyms)body.append(node('small','Đồng nghĩa: '+c.vivid.synonyms+' · Trái nghĩa: '+c.vivid.antonyms,'vivid-syn'));
     }
     if(answer&&c.ipa&&!c.vivid)body.append(node('small',c.ipa,'face-ipa'));
     body.append(node('small',faceButtonLabel,'face-flip'));
