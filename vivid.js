@@ -62,7 +62,7 @@ const icons=['📚','🔍','💡','🌍','📈','🧩','🎯','🌱','🏙️','
 function hash(t){let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
 const nawlVivid=nawlPacks.map(d=>({id:d.id+'-vivid',title:d.title.replace('NAWL 1.2','NAWL Vivid'),topic:'Academic vocabulary · CC BY-SA 4.0',cards:d.cards.map(c=>{
   const h=hash(c.back);
-  return {id:c.id+'-vivid',front:c.front,back:c.back,context:'',ipa:'',
+  return {id:c.id+'-vivid',front:c.back,back:c.front,context:'',ipa:'',
     vivid:{pos:'',definition:c.front,example:'',exampleVi:'',synonyms:'NAWL 1.2 · CC BY-SA 4.0',antonyms:'—',image:scene(palette[h%palette.length],icons[h%icons.length],c.back)}};
 })}));
 
